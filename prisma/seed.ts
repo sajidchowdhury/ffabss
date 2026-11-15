@@ -1,0 +1,370 @@
+/**
+ * FABSS seed — PROJECT_PLAN.md §11 S2-a + §13 sample data policy.
+ * Idempotent (upserts). Run: bun prisma/seed.ts  (or: bun run db:seed)
+ *
+ * Sample content is ALWAYS clearly labeled "নমুনা" and about sections ship
+ * with "[প্রকৃত তথ্য প্রশাসক কর্তৃক যোগ করা হবে]" placeholders — no invented
+ * facts, no fabricated people (member dignity principle §2.3).
+ */
+import { PrismaClient } from "@prisma/client";
+import { hash } from "bcryptjs";
+
+const db = new PrismaClient();
+
+// ─── Site settings defaults ────────────────────────────────────────────────
+type SettingRow = {
+  key: string;
+  value: string;
+  group: string;
+  type: string;
+  labelBn: string;
+  sortOrder: number;
+};
+
+const SITE_SETTINGS: SettingRow[] = [
+  // general
+  { key: "site_name_bn", value: "ফল আড়তদার ব্যবসায়ী সমবায় সমিতি", group: "general", type: "text", labelBn: "সমিতির নাম (বাংলা)", sortOrder: 1 },
+  { key: "site_name_en", value: "Fruit Aratdar Business Cooperative Society", group: "general", type: "text", labelBn: "সমিতির নাম (ইংরেজি)", sortOrder: 2 },
+  { key: "short_name", value: "FABSS", group: "general", type: "text", labelBn: "সংক্ষিপ্ত নাম", sortOrder: 3 },
+  { key: "tagline_bn", value: "ঐক্য, সম্মান ও সহযোগিতায় এগিয়ে যাই", group: "general", type: "text", labelBn: "ট্যাগলাইন", sortOrder: 4 },
+  { key: "established_year", value: "", group: "general", type: "text", labelBn: "প্রতিষ্ঠাকাল (সাল)", sortOrder: 5 },
+  { key: "address_bn", value: "", group: "general", type: "textarea", labelBn: "ঠিকানা", sortOrder: 6 },
+  // branding
+  { key: "logo_path", value: "/images/logo.png", group: "branding", type: "image", labelBn: "লোগো", sortOrder: 1 },
+  { key: "footer_text_bn", value: "", group: "branding", type: "textarea", labelBn: "ফুটার টেক্সট", sortOrder: 2 },
+  // contact
+  { key: "phone", value: "", group: "contact", type: "text", labelBn: "ফোন", sortOrder: 1 },
+  { key: "whatsapp", value: "", group: "contact", type: "text", labelBn: "হোয়াটসঅ্যাপ", sortOrder: 2 },
+  { key: "email", value: "", group: "contact", type: "text", labelBn: "ইমেইল", sortOrder: 3 },
+  // social
+  { key: "facebook_url", value: "", group: "social", type: "text", labelBn: "ফেসবুক পেজ", sortOrder: 1 },
+  { key: "youtube_url", value: "", group: "social", type: "text", labelBn: "ইউটিউব", sortOrder: 2 },
+  { key: "whatsapp_link", value: "", group: "social", type: "text", labelBn: "হোয়াটসঅ্যাপ লিংক", sortOrder: 3 },
+  // seo
+  { key: "seo_title", value: "ফল আড়তদার ব্যবসায়ী সমবায় সমিতি | FABSS", group: "seo", type: "text", labelBn: "ডিফল্ট টাইটেল", sortOrder: 1 },
+  {
+    key: "seo_description",
+    value: "ফল ব্যবসায়ীদের অধিকার, মর্যাদা ও পারস্পরিক সহযোগিতা নিশ্চিত করতে আমরা একসঙ্গে কাজ করছি।",
+    group: "seo",
+    type: "textarea",
+    labelBn: "ডিফল্ট বিবরণ",
+    sortOrder: 2,
+  },
+  { key: "og_image", value: "/images/market-hero.jpg", group: "seo", type: "image", labelBn: "OG ইমেজ", sortOrder: 3 },
+];
+
+// ─── Category defaults ─────────────────────────────────────────────────────
+const NOTICE_CATEGORIES = [
+  "সাধারণ নোটিশ",
+  "সভা ও সমাবেশ",
+  "নির্বাচন সংক্রান্ত",
+  "সদস্য সংক্রান্ত",
+  "বাজার ও ব্যবসা",
+  "জরুরি ঘোষণা",
+];
+
+const COMPLAINT_CATEGORIES = [
+  "সদস্য সংক্রান্ত অভিযোগ",
+  "বাজার ব্যবস্থাপনা সংক্রান্ত",
+  "আর্থিক লেনদেন সংক্রান্ত",
+  "কমিটি কার্যক্রম সংক্রান্ত",
+  "বহিঃস্থ পক্ষ সংক্রান্ত",
+  "অন্যান্য",
+];
+
+const MEMBER_CATEGORIES = [
+  "আম আড়ত",
+  "কলা আড়ত",
+  "লিচু আড়ত",
+  "পেঁপে ও অন্যান্য ফল আড়ত",
+  "সবজি আড়ত",
+  "মিশ্র ফল আড়ত",
+];
+
+const COMMITTEE_POSITIONS = [
+  "সভাপতি",
+  "সহ-সভাপতি",
+  "সাধারণ সম্পাদক",
+  "সহ-সাধারণ সম্পাদক",
+  "সাংগঠনিক সম্পাদক",
+  "কোষাধ্যক্ষ",
+  "প্রচার ও প্রকাশনা সম্পাদক",
+  "খেলাধুলা ও সাংস্কৃতিক সম্পাদক",
+  "অফিস সম্পাদক",
+  "কার্যনির্বাহী সদস্য",
+];
+
+// ─── Homepage sections (8) ─────────────────────────────────────────────────
+// Leader-message sections ship DISABLED until the administrator adds real
+// people and messages — no fabricated officials (§13).
+const HOMEPAGE_SECTIONS = [
+  {
+    key: "hero",
+    titleBn: "হিরো ব্যানার",
+    isEnabled: true,
+    sortOrder: 1,
+    config: {
+      heading: "ফল আড়তদার ব্যবসায়ী সমবায় সমিতি",
+      subheading: "ফল ব্যবসায়ীদের অধিকার, মর্যাদা ও পারস্পরিক সহযোগিতা নিশ্চিত করতে আমরা একসঙ্গে কাজ করছি।",
+      imagePath: "/images/market-hero.jpg",
+      primaryCta: { label: "আমাদের সম্পর্কে", href: "/about" },
+      secondaryCta: { label: "সদস্য পরিচিতি", href: "/members" },
+    },
+  },
+  {
+    key: "stats",
+    titleBn: "পরিসংখ্যান",
+    isEnabled: true,
+    sortOrder: 2,
+    config: {
+      items: [
+        { key: "members", labelBn: "নিবন্ধিত সদস্য", source: "db_members" },
+        { key: "committee", labelBn: "কার্যনির্বাহী সদস্য", source: "db_committee" },
+        { key: "founded", labelBn: "প্রতিষ্ঠাকাল", source: "setting:established_year" },
+        { key: "notices", labelBn: "প্রকাশিত নোটিশ", source: "db_notices" },
+      ],
+    },
+  },
+  {
+    key: "mission_vision",
+    titleBn: "লক্ষ্য ও মূল্যবোধ",
+    isEnabled: true,
+    sortOrder: 3,
+    config: {
+      items: [
+        { title: "ঐক্য", description: "সব আড়তদার এক পরিবার — সবাই মিলে সমস্যার সমাধান করি।" },
+        { title: "সহযোগিতা", description: "একে অপরের ব্যবসা ও বিপদে পাশে থাকাই আমাদের অঙ্গীকার।" },
+        { title: "অধিকার", description: "ব্যবসায়ীদের বৈধ অধিকার প্রতিষ্ঠায় আমরা সোচ্চার।" },
+        { title: "সম্মান", description: "প্রতিটি সদস্য সমান মর্যাদার — কেউ বড়, কেউ ছোট নয়।" },
+        { title: "স্বচ্ছতা", description: "সমিতির সব কার্যক্রম ও হিসাব সদস্যদের সামনে উন্মুক্ত।" },
+        { title: "উন্নয়ন", description: "ব্যবসা ও সমাজ — দুই ক্ষেত্রেই টেকসই উন্নয়নই লক্ষ্য।" },
+      ],
+    },
+  },
+  { key: "president_message", titleBn: "সভাপতির বাণী", isEnabled: false, sortOrder: 4, config: { heading: "সভাপতির বাণী" } },
+  { key: "gs_message", titleBn: "সাধারণ সম্পাদকের বাণী", isEnabled: false, sortOrder: 5, config: { heading: "সাধারণ সম্পাদকের বাণী" } },
+  {
+    key: "committee_preview",
+    titleBn: "কমিটি প্রিভিউ",
+    isEnabled: true,
+    sortOrder: 6,
+    config: { heading: "কার্যনির্বাহী কমিটি", limit: 4, viewAllHref: "/committee", viewAllLabel: "সকল সদস্য দেখুন" },
+  },
+  {
+    key: "featured_members",
+    titleBn: "উল্লেখযোগ্য সদস্য",
+    isEnabled: true,
+    sortOrder: 7,
+    config: { heading: "উল্লেখযোগ্য সদস্যবৃন্দ", limit: 4, viewAllHref: "/members", viewAllLabel: "সব সদস্য দেখুন" },
+  },
+  {
+    key: "notices_preview",
+    titleBn: "সাম্প্রতিক নোটিশ",
+    isEnabled: true,
+    sortOrder: 8,
+    config: { heading: "সাম্প্রতিক নোটিশ", limit: 3, viewAllHref: "/notices", viewAllLabel: "সব নোটিশ দেখুন" },
+  },
+];
+
+// ─── About sections (placeholder content, unpublished) ─────────────────────
+const ABOUT_SECTIONS = [
+  { slug: "introduction", titleBn: "পরিচিতি", sortOrder: 1 },
+  { slug: "history", titleBn: "আমাদের ইতিহাস", sortOrder: 2 },
+  { slug: "objectives", titleBn: "লক্ষ্য ও উদ্দেশ্য", sortOrder: 3 },
+  { slug: "activities", titleBn: "কার্যক্রম", sortOrder: 4 },
+  { slug: "constitution", titleBn: "গঠনতন্ত্র", sortOrder: 5 },
+  { slug: "future_plan", titleBn: "ভবিষ্যৎ পরিকল্পনা", sortOrder: 6 },
+];
+
+const PLACEHOLDER_CONTENT = "[প্রকৃত তথ্য প্রশাসক কর্তৃক যোগ করা হবে]";
+
+async function main() {
+  console.log("🌱 Seeding FABSS database…");
+
+  // 1. Site settings
+  for (const s of SITE_SETTINGS) {
+    await db.siteSetting.upsert({
+      where: { key: s.key },
+      update: { group: s.group, type: s.type, labelBn: s.labelBn, sortOrder: s.sortOrder },
+      create: s,
+    });
+  }
+  console.log(`  ✓ site_settings: ${SITE_SETTINGS.length}`);
+
+  // 2. Categories
+  for (const [i, name] of NOTICE_CATEGORIES.entries()) {
+    await db.noticeCategory.upsert({ where: { nameBn: name }, update: { sortOrder: i + 1 }, create: { nameBn: name, sortOrder: i + 1 } });
+  }
+  for (const [i, name] of COMPLAINT_CATEGORIES.entries()) {
+    await db.complaintCategory.upsert({ where: { nameBn: name }, update: { sortOrder: i + 1 }, create: { nameBn: name, sortOrder: i + 1 } });
+  }
+  for (const [i, name] of MEMBER_CATEGORIES.entries()) {
+    await db.memberCategory.upsert({ where: { nameBn: name }, update: { sortOrder: i + 1 }, create: { nameBn: name, sortOrder: i + 1 } });
+  }
+  console.log(`  ✓ notice/complaint/member categories: 6/6/6`);
+
+  // 3. Committee positions
+  for (const [i, title] of COMMITTEE_POSITIONS.entries()) {
+    await db.committeePosition.upsert({
+      where: { id: i + 1 },
+      update: { titleBn: title, sortOrder: i + 1 },
+      create: { titleBn: title, sortOrder: i + 1 },
+    });
+  }
+  console.log(`  ✓ committee_positions: ${COMMITTEE_POSITIONS.length}`);
+
+  // 4. Homepage sections
+  for (const s of HOMEPAGE_SECTIONS) {
+    await db.homepageSection.upsert({
+      where: { key: s.key },
+      update: { titleBn: s.titleBn, sortOrder: s.sortOrder },
+      create: { ...s, config: JSON.stringify(s.config) },
+    });
+  }
+  console.log(`  ✓ homepage_sections: ${HOMEPAGE_SECTIONS.length}`);
+
+  // 5. About sections (placeholders, unpublished)
+  for (const a of ABOUT_SECTIONS) {
+    await db.aboutSection.upsert({
+      where: { slug: a.slug },
+      update: { titleBn: a.titleBn, sortOrder: a.sortOrder },
+      create: { ...a, content: PLACEHOLDER_CONTENT, isPublished: false },
+    });
+  }
+  console.log(`  ✓ about_sections: ${ABOUT_SECTIONS.length} (placeholders, unpublished)`);
+
+  // 6. Super Admin
+  const adminEmail = (process.env.SEED_ADMIN_EMAIL ?? "admin@fabss.org.bd").toLowerCase();
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "Fabss@2025";
+  const passwordHash = await hash(adminPassword, 10);
+  const superAdmin = await db.user.upsert({
+    where: { email: adminEmail },
+    update: { role: "SUPER_ADMIN" },
+    create: {
+      name: "প্রধান প্রশাসক",
+      email: adminEmail,
+      passwordHash,
+      role: "SUPER_ADMIN",
+      isActive: true,
+    },
+  });
+  console.log(`  ✓ super admin: ${adminEmail}`);
+
+  // 7. Sample members (clearly labeled নমুনা)
+  const mixedCat = await db.memberCategory.findUnique({ where: { nameBn: "মিশ্র ফল আড়ত" } });
+  const mangoCat = await db.memberCategory.findUnique({ where: { nameBn: "আম আড়ত" } });
+  const bananaCat = await db.memberCategory.findUnique({ where: { nameBn: "কলা আড়ত" } });
+  const sampleMembersData = [
+    { memberCode: "FABSS-0001", name: "নমুনা সদস্য ১", businessName: "নমুনা আড়ত ১", categoryId: mangoCat?.id, isFeatured: true },
+    { memberCode: "FABSS-0002", name: "নমুনা সদস্য ২", businessName: "নমুনা আড়ত ২", categoryId: bananaCat?.id, isFeatured: true },
+    { memberCode: "FABSS-0003", name: "নমুনা সদস্য ৩", businessName: "নমুনা আড়ত ৩", categoryId: mixedCat?.id, isFeatured: false },
+  ] as const;
+  const sampleMembers = [];
+  for (const m of sampleMembersData) {
+    const row = await db.member.upsert({
+      where: { memberCode: m.memberCode },
+      update: {},
+      create: {
+        ...m,
+        businessType: "নমুনা (প্রশাসক কর্তৃক সম্পাদিত হবে)",
+        description: "নমুনা প্রোফাইল — প্রকৃত সদস্যের তথ্য প্রশাসক কর্তৃক যোগ করা হবে।",
+        status: "ACTIVE",
+      },
+    });
+    sampleMembers.push(row);
+  }
+  console.log(`  ✓ sample members: ${sampleMembers.length} (নমুনা লেবেলসহ)`);
+
+  // 8. Sample committee (labeled নমুনা) with 10 positions filled
+  const committeeName = "নমুনা কার্যনির্বাহী কমিটি (২০২৫–২০২৭)";
+  let committee = await db.committee.findFirst({ where: { nameBn: committeeName } });
+  if (!committee) {
+    committee = await db.committee.create({
+      data: {
+        nameBn: committeeName,
+        tenureStart: new Date("2025-01-01"),
+        tenureEnd: new Date("2027-12-31"),
+        isCurrent: true,
+        sortOrder: 1,
+      },
+    });
+  }
+  const positions = await db.committeePosition.findMany({ orderBy: { sortOrder: "asc" } });
+  for (const [i, position] of positions.entries()) {
+    const linkedMember = i < 3 ? sampleMembers[i] : null;
+    const existing = await db.committeeMember.findFirst({
+      where: { committeeId: committee.id, positionId: position.id },
+    });
+    if (!existing) {
+      await db.committeeMember.create({
+        data: {
+          committeeId: committee.id,
+          positionId: position.id,
+          memberId: linkedMember?.id ?? null,
+          name: linkedMember ? linkedMember.name : `নমুনা কমিটি সদস্য ${i + 1}`,
+          bio: linkedMember ? "নমুনা প্রোফাইল" : "নমুনা প্রোফাইল — প্রকৃত তথ্য প্রশাসক কর্তৃক যোগ করা হবে।",
+          showProfile: true,
+          showPhone: false,
+          sortOrder: i + 1,
+        },
+      });
+    }
+  }
+  console.log(`  ✓ sample committee "${committeeName}" with ${positions.length} rows`);
+
+  // 9. Sample notices (2, published, clearly sample)
+  const meetingCat = await db.noticeCategory.findUnique({ where: { nameBn: "সভা ও সমাবেশ" } });
+  const memberCat = await db.noticeCategory.findUnique({ where: { nameBn: "সদস্য সংক্রান্ত" } });
+  await db.notice.upsert({
+    where: { slug: "sample-notice-quarterly-meeting" },
+    update: {},
+    create: {
+      titleBn: "নমুনা নোটিশ: ত্রৈমাসিক সাধারণ সভার আহ্বান",
+      slug: "sample-notice-quarterly-meeting",
+      categoryId: meetingCat?.id,
+      excerpt: "এটি একটি নমুনা নোটিশ — প্রকৃত সভার তারিখ ও স্থান প্রশাসক কর্তৃক যোগ করা হবে।",
+      content:
+        "এটি একটি নমুনা নোটিশ (নমুনা হিসেবে যুক্ত করা হয়েছে)।\n\nসম্মানিত সদস্যবৃন্দ, সমিতির ত্রৈমাসিক সাধারণ সভা আহ্বান করা হয়েছে। সভার সঠিক তারিখ, সময় ও স্থান প্রশাসক কর্তৃক নিশ্চিত করা হলে এখানে হালনাগাদ করা হবে।\n\nসব সদস্যের উপস্থিতি কাম্য।",
+      status: "PUBLISHED",
+      isPinned: true,
+      publishAt: new Date(),
+    },
+  });
+  await db.notice.upsert({
+    where: { slug: "sample-notice-membership-fee" },
+    update: {},
+    create: {
+      titleBn: "নমুনা নোটিশ: সদস্য ফি পরিশোধ বিজ্ঞপ্তি",
+      slug: "sample-notice-membership-fee",
+      categoryId: memberCat?.id,
+      excerpt: "এটি একটি নমুনা নোটিশ — প্রকৃত ফি সংক্রান্ত বিজ্ঞপ্তি প্রশাসক কর্তৃক যোগ করা হবে।",
+      content:
+        "এটি একটি নমুনা নোটিশ (নমুনা হিসেবে যুক্ত করা হয়েছে)।\n\nসম্মানিত সদস্যবৃন্দ, বার্ষিক সদস্য ফি পরিশোধের সময়সীমা প্রশাসক কর্তৃক নির্ধারিত হলে এখানে হালনাগাদ করা হবে।",
+      status: "PUBLISHED",
+      publishAt: new Date(),
+    },
+  });
+  console.log("  ✓ sample notices: 2 (PUBLISHED)");
+
+  // Final counts
+  const counts = {
+    users: await db.user.count(),
+    settings: await db.siteSetting.count(),
+    homepageSections: await db.homepageSection.count(),
+    members: await db.member.count(),
+    committeeMembers: await db.committeeMember.count(),
+    notices: await db.notice.count(),
+    aboutSections: await db.aboutSection.count(),
+  };
+  console.log("✅ Seed complete:", counts);
+  console.log(`   Super Admin → email: ${adminEmail}  password: (from SEED_ADMIN_PASSWORD or default — shown once)`);
+  if (!process.env.SEED_ADMIN_PASSWORD) console.log(`   ⚠ Default password used: ${adminPassword} — প্রোডাকশনে অবশ্যই পরিবর্তন করুন।`);
+  void superAdmin;
+}
+
+main()
+  .catch((e) => {
+    console.error("❌ Seed failed:", e);
+    process.exit(1);
+  })
+  .finally(() => db.$disconnect());

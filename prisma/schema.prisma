@@ -1,8 +1,8 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+// FABSS — Fruit Aratdar Business Cooperative Society
+// Full data model per PROJECT_PLAN.md §6 (SQLite, MySQL-switchable).
+// Status/enum fields are String columns with documented allowed values so the
+// schema stays valid on SQLite and migrates 1:1 to MySQL later.
+// NOTE: HomepageSection.config stores JSON inside a String column (SQLite-safe).
 
 generator client {
   provider = "prisma-client-js"
@@ -13,20 +13,320 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ─── Admins & Audit ────────────────────────────────────────────────────────
+
+/// Admin panel users.
+/// role: SUPER_ADMIN | ADMIN | EDITOR | COMMITTEE_MANAGER | COMPLAINT_MANAGER
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id            Int       @id @default(autoincrement())
+  name          String
+  email         String    @unique
+  passwordHash  String
+  role          String    @default("EDITOR")
+  isActive      Boolean   @default(true)
+  lastLoginAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  activityLogs       ActivityLog[]
+  statusChanges      ComplaintStatusHistory[]
+  assignedComplaints Complaint[]              @relation("ComplaintAssignee")
+
+  @@map("users")
 }
 
-model Post {
-  id        String   @id @default(cuid())
-  title     String
-  content   String?
-  published Boolean  @default(false)
-  authorId  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+/// Audit trail — append-only. userId is nullable so records survive user deletion.
+model ActivityLog {
+  id          Int      @id @default(autoincrement())
+  userId      Int?
+  action      String
+  entityType  String?
+  entityId    Int?
+  description String?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([userId])
+  @@map("activity_logs")
+}
+
+// ─── Site Settings & Media ─────────────────────────────────────────────────
+
+/// Key/value store.
+/// group: general | branding | contact | social | seo
+/// type:  text | textarea | image | number | bool
+model SiteSetting {
+  key       String @id
+  value     String @default("")
+  group     String
+  type      String @default("text")
+  labelBn   String
+  sortOrder Int    @default(0)
+
+  @@index([group])
+  @@map("site_settings")
+}
+
+/// Uploaded files registry. Files live under public/uploads/<folder>/.
+model Media {
+  id           Int      @id @default(autoincrement())
+  filename     String   @unique
+  originalName String
+  mimeType     String
+  size         Int
+  folder       String
+  createdAt    DateTime @default(now())
+
+  @@index([folder])
+  @@map("media")
+}
+
+// ─── Homepage Engine ───────────────────────────────────────────────────────
+
+/// One row per homepage block.
+/// key: hero | stats | mission_vision | president_message | gs_message |
+///      committee_preview | featured_members | notices_preview
+/// config: JSON string — section-specific editable fields.
+model HomepageSection {
+  id        Int     @id @default(autoincrement())
+  key       String  @unique
+  titleBn   String
+  isEnabled Boolean @default(true)
+  sortOrder Int     @default(0)
+  config    String  @default("{}")
+
+  @@map("homepage_sections")
+}
+
+/// position: PRESIDENT | GENERAL_SECRETARY
+model LeaderMessage {
+  id           Int      @id @default(autoincrement())
+  position     String
+  name         String
+  photoPath    String?
+  shortMessage String   @default("")
+  fullMessage  String   @default("")
+  isActive     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("leader_messages")
+}
+
+/// slug: introduction | history | objectives | activities | constitution | future_plan
+model AboutSection {
+  id          Int      @id @default(autoincrement())
+  slug        String   @unique
+  titleBn     String
+  content     String   @default("")
+  imagePath   String?
+  pdfPath     String?
+  sortOrder   Int      @default(0)
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("about_sections")
+}
+
+// ─── Committees ────────────────────────────────────────────────────────────
+
+/// Committee history is never auto-deleted (§6.2): ended committees are kept
+/// with isCurrent=false for the "পূর্ববর্তী কমিটি" archive.
+model Committee {
+  id          Int       @id @default(autoincrement())
+  nameBn      String
+  tenureStart DateTime?
+  tenureEnd   DateTime?
+  isCurrent   Boolean   @default(false)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  members CommitteeMember[]
+
+  @@map("committees")
+}
+
+/// Recurring designations, shared across committees.
+model CommitteePosition {
+  id        Int               @id @default(autoincrement())
+  titleBn   String
+  sortOrder Int               @default(0)
+  members   CommitteeMember[]
+
+  @@map("committee_positions")
+}
+
+model CommitteeMember {
+  id           Int     @id @default(autoincrement())
+  committeeId  Int
+  positionId   Int
+  memberId     Int?
+  name         String
+  photoPath    String?
+  businessName String?
+  bio          String?
+  phone        String?
+  showPhone    Boolean @default(false)
+  showProfile  Boolean @default(true)
+  sortOrder    Int     @default(0)
+
+  committee Committee         @relation(fields: [committeeId], references: [id], onDelete: Cascade)
+  position  CommitteePosition @relation(fields: [positionId], references: [id], onDelete: Restrict)
+  member    Member?           @relation(fields: [memberId], references: [id], onDelete: SetNull)
+
+  @@index([committeeId, sortOrder])
+  @@index([positionId])
+  @@map("committee_members")
+}
+
+// ─── Members ───────────────────────────────────────────────────────────────
+
+model MemberCategory {
+  id        Int      @id @default(autoincrement())
+  nameBn    String   @unique
+  sortOrder Int      @default(0)
+  members   Member[]
+
+  @@map("member_categories")
+}
+
+/// status: ACTIVE | INACTIVE
+/// memberCode format: FABSS-0001 (server-generated, unique).
+/// Soft visibility flags (show*) gate what public pages may render (§6.2).
+model Member {
+  id                Int      @id @default(autoincrement())
+  memberCode        String   @unique
+  name              String
+  businessName      String?
+  businessType      String?
+  categoryId        Int
+  businessAddress   String?
+  phone             String?
+  whatsapp          String?
+  description       String?
+  photoPath         String?
+  businessPhotoPath String?
+  status            String   @default("ACTIVE")
+  isFeatured        Boolean  @default(false)
+  showPhone         Boolean  @default(false)
+  showWhatsapp      Boolean  @default(false)
+  showAddress       Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  category        MemberCategory    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  committeeLinks  CommitteeMember[]
+
+  @@index([status, categoryId, name, memberCode])
+  @@index([status, isFeatured])
+  @@map("members")
+}
+
+// ─── Notices ───────────────────────────────────────────────────────────────
+
+model NoticeCategory {
+  id        Int      @id @default(autoincrement())
+  nameBn    String   @unique
+  sortOrder Int      @default(0)
+  notices   Notice[]
+
+  @@map("notice_categories")
+}
+
+/// status: DRAFT | PUBLISHED | ARCHIVED
+model Notice {
+  id          Int      @id @default(autoincrement())
+  titleBn     String
+  slug        String   @unique
+  categoryId  Int
+  excerpt     String?
+  content     String
+  status      String   @default("DRAFT")
+  isPinned    Boolean  @default(false)
+  isImportant Boolean  @default(false)
+  publishAt   DateTime?
+  views       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  category    NoticeCategory     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  attachments NoticeAttachment[]
+
+  @@index([status, publishAt, isPinned])
+  @@map("notices")
+}
+
+model NoticeAttachment {
+  id           Int      @id @default(autoincrement())
+  noticeId     Int
+  filePath     String
+  originalName String
+  mimeType     String
+  size         Int
+  createdAt    DateTime @default(now())
+
+  notice Notice @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+
+  @@index([noticeId])
+  @@map("notice_attachments")
+}
+
+// ─── Complaints ────────────────────────────────────────────────────────────
+
+model ComplaintCategory {
+  id         Int         @id @default(autoincrement())
+  nameBn     String      @unique
+  sortOrder  Int         @default(0)
+  complaints Complaint[]
+
+  @@map("complaint_categories")
+}
+
+/// status: NEW | UNDER_REVIEW | IN_PROGRESS | RESOLVED | CLOSED
+/// trackingId format: FABSS-C-YYYY-NNNN (server-generated per year).
+/// Complaint identity data is never exposed publicly (§6.2, §9).
+model Complaint {
+  id             Int       @id @default(autoincrement())
+  trackingId     String    @unique
+  name           String
+  phone          String
+  businessName   String?
+  categoryId     Int
+  description    String
+  attachmentPath String?
+  status         String    @default("NEW")
+  assignedToId   Int?
+  resolutionNote String?
+  adminNotes     String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  category   ComplaintCategory        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  assignedTo User?                    @relation("ComplaintAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  statusHistory ComplaintStatusHistory[]
+
+  @@index([status, createdAt, phone])
+  @@map("complaints")
+}
+
+/// Append-only (§6.2): no edits, no deletes, enforced at the API layer.
+model ComplaintStatusHistory {
+  id          Int      @id @default(autoincrement())
+  complaintId Int
+  fromStatus  String?
+  toStatus    String
+  note        String?
+  changedById Int?
+  createdAt   DateTime @default(now())
+
+  complaint  Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  changedBy  User?     @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([complaintId])
+  @@map("complaint_status_histories")
 }
