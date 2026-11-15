@@ -47,7 +47,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     title: "ওয়েবসাইট ব্যবস্থাপনা",
     items: [
-      { label: "হোমপেজ সেকশন", href: "/admin/homepage", icon: Globe2, capability: "homepage", ready: false },
+      { label: "হোমপেজ সেকশন", href: "/admin/homepage", icon: Globe2, capability: "homepage", ready: true },
       { label: "সভাপতি ও সম্পাদকের বাণী", href: "/admin/homepage/messages", icon: BadgePlus, capability: "homepage", ready: false },
       { label: "আমাদের সম্পর্কে", href: "/admin/about", icon: ScrollText, capability: "about", ready: false },
       { label: "সেটিংস", href: "/admin/settings", icon: Settings2, capability: "settings", ready: true },

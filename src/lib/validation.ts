@@ -142,3 +142,100 @@ export type SettingsPatchInput = z.infer<typeof settingsPatchSchema>;
 export function firstZodError(error: z.ZodError): string {
   return error.issues[0]?.message ?? "তথ্য সঠিক নয়।";
 }
+
+// ─── Homepage sections (§S5) ────────────────────────────────────────────────
+
+export const HOMEPAGE_SECTION_KEYS = [
+  "hero",
+  "overview",
+  "stats",
+  "mission_vision",
+  "president_message",
+  "gs_message",
+  "committee_preview",
+  "featured_members",
+  "notices_preview",
+] as const;
+export type HomepageSectionKey = (typeof HOMEPAGE_SECTION_KEYS)[number];
+
+const internalHref = z
+  .string()
+  .trim()
+  .min(1, "লিংক দিন।")
+  .max(200, "লিংক খুব লম্বা।")
+  .refine((v) => v.startsWith("/"), "সাইটের অভ্যন্তরীণ লিংক দিন — / দিয়ে শুরু করুন।");
+
+const heroCta = z.object({
+  label: z.string().trim().min(1, "বাটনের লেখা দিন।").max(60, "বাটনের লেখা খুব লম্বা।"),
+  href: internalHref,
+});
+
+const statItem = z.object({
+  key: z.string().trim().min(1, "স্ট্যাটের কী (key) দিন।").max(40, "কী খুব লম্বা।"),
+  labelBn: z.string().trim().min(1, "স্ট্যাটের লেখা দিন।").max(80, "লেখা খুব লম্বা।"),
+  source: z
+    .string()
+    .trim()
+    .max(60, "সোর্স খুব লম্বা।")
+    .regex(/^(db_[a-z_]+|setting:[a-z0-9_]+)$/, "স্ট্যাট সোর্স সঠিক নয় (যেমন: db_members বা setting:established_year)।"),
+});
+
+const valueItem = z.object({
+  title: z.string().trim().min(1, "মূল্যবোধের শিরোনাম দিন।").max(60, "শিরোনাম খুব লম্বা।"),
+  description: z.string().trim().max(300, "বর্ণনা খুব লম্বা।"),
+});
+
+const previewConfig = z.object({
+  heading: z.string().trim().min(1, "শিরোনাম দিন।").max(100, "শিরোনাম খুব লম্বা।"),
+  limit: z.coerce
+    .number()
+    .int("পূর্ণসংখ্যা দিন।")
+    .min(1, "সর্বনিম্ন ১টি দেখান।")
+    .max(12, "সর্বোচ্চ ১২টি দেখানো যাবে।"),
+  viewAllHref: internalHref,
+  viewAllLabel: z.string().trim().min(1, "বাটনের লেখা দিন।").max(60, "লেখা খুব লম্বা।"),
+});
+
+const headingConfig = z.object({
+  heading: z.string().trim().min(1, "শিরোনাম দিন।").max(100, "শিরোনাম খুব লম্বা।"),
+});
+
+/** Per-section config validation — unknown fields are stripped, not stored. */
+export const SECTION_CONFIG_SCHEMAS: Record<HomepageSectionKey, z.ZodType> = {
+  hero: z.object({
+    heading: z.string().trim().min(1, "হিরো শিরোনাম দিন।").max(150, "শিরোনাম খুব লম্বা।"),
+    subheading: z.string().trim().max(400, "সাব-হেডিং খুব লম্বা।"),
+    imagePath: optionalImagePath,
+    primaryCta: heroCta,
+    secondaryCta: heroCta,
+  }),
+  overview: z.object({
+    heading: z.string().trim().min(1, "শিরোনাম দিন।").max(150, "শিরোনাম খুব লম্বা।"),
+    text: z.string().trim().max(600, "লেখা খুব লম্বা।"),
+  }),
+  stats: z.object({
+    items: z.array(statItem).min(1, "কমপক্ষে ১টি স্ট্যাট রাখুন।").max(6, "সর্বোচ্চ ৬টি স্ট্যাট দেখানো যাবে।"),
+  }),
+  mission_vision: z.object({
+    items: z.array(valueItem).min(1, "কমপক্ষে ১টি মূল্যবোধ রাখুন।").max(8, "সর্বোচ্চ ৮টি মূল্যবোধ রাখা যাবে।"),
+  }),
+  president_message: headingConfig,
+  gs_message: headingConfig,
+  committee_preview: previewConfig,
+  featured_members: previewConfig,
+  notices_preview: previewConfig,
+};
+
+/** PATCH body for one homepage section: visibility toggle and/or new config. */
+export const homepageSectionPatchSchema = z.object({
+  isEnabled: z.boolean().optional(),
+  config: z.unknown().optional(),
+});
+
+/** Reorder body — the complete list of section keys in their new order. */
+export const homepageReorderSchema = z.object({
+  order: z
+    .array(z.enum(HOMEPAGE_SECTION_KEYS, { message: "অজানা সেকশন পাওয়া গেছে — শুধু বিদ্যমান সেকশনের ক্রম পাঠান।" }))
+    .min(1, "সেকশনের ক্রম পাঠাতে হবে।")
+    .max(32),
+});

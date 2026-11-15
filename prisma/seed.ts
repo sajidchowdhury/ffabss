@@ -112,10 +112,20 @@ const HOMEPAGE_SECTIONS = [
     },
   },
   {
+    key: "overview",
+    titleBn: "সমিতি পরিচিতি",
+    isEnabled: true,
+    sortOrder: 2,
+    config: {
+      heading: "ফল আড়তদার ব্যবসায়ী সমবায় সমিতি",
+      text: "ফল ব্যবসায়ীদের অধিকার রক্ষা, পারস্পরিক সহযোগিতা ও সুশৃঙ্খল বাজার ব্যবস্থাপনার লক্ষ্যে গঠিত এই সমবায় সমিতি — প্রতিটি আড়তদার সদস্যের সম্মানজনক প্রতিনিধিত্বই আমাদের অঙ্গীকার।",
+    },
+  },
+  {
     key: "stats",
     titleBn: "পরিসংখ্যান",
     isEnabled: true,
-    sortOrder: 2,
+    sortOrder: 3,
     config: {
       items: [
         { key: "members", labelBn: "নিবন্ধিত সদস্য", source: "db_members" },
@@ -129,7 +139,7 @@ const HOMEPAGE_SECTIONS = [
     key: "mission_vision",
     titleBn: "লক্ষ্য ও মূল্যবোধ",
     isEnabled: true,
-    sortOrder: 3,
+    sortOrder: 4,
     config: {
       items: [
         { title: "ঐক্য", description: "সব আড়তদার এক পরিবার — সবাই মিলে সমস্যার সমাধান করি।" },
@@ -141,27 +151,27 @@ const HOMEPAGE_SECTIONS = [
       ],
     },
   },
-  { key: "president_message", titleBn: "সভাপতির বাণী", isEnabled: false, sortOrder: 4, config: { heading: "সভাপতির বাণী" } },
-  { key: "gs_message", titleBn: "সাধারণ সম্পাদকের বাণী", isEnabled: false, sortOrder: 5, config: { heading: "সাধারণ সম্পাদকের বাণী" } },
+  { key: "president_message", titleBn: "সভাপতির বাণী", isEnabled: false, sortOrder: 5, config: { heading: "সভাপতির বাণী" } },
+  { key: "gs_message", titleBn: "সাধারণ সম্পাদকের বাণী", isEnabled: false, sortOrder: 6, config: { heading: "সাধারণ সম্পাদকের বাণী" } },
   {
     key: "committee_preview",
     titleBn: "কমিটি প্রিভিউ",
     isEnabled: true,
-    sortOrder: 6,
+    sortOrder: 7,
     config: { heading: "কার্যনির্বাহী কমিটি", limit: 4, viewAllHref: "/committee", viewAllLabel: "সকল সদস্য দেখুন" },
   },
   {
     key: "featured_members",
     titleBn: "উল্লেখযোগ্য সদস্য",
     isEnabled: true,
-    sortOrder: 7,
+    sortOrder: 8,
     config: { heading: "উল্লেখযোগ্য সদস্যবৃন্দ", limit: 4, viewAllHref: "/members", viewAllLabel: "সব সদস্য দেখুন" },
   },
   {
     key: "notices_preview",
     titleBn: "সাম্প্রতিক নোটিশ",
     isEnabled: true,
-    sortOrder: 8,
+    sortOrder: 9,
     config: { heading: "সাম্প্রতিক নোটিশ", limit: 3, viewAllHref: "/notices", viewAllLabel: "সব নোটিশ দেখুন" },
   },
 ];
