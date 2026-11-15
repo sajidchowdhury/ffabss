@@ -64,10 +64,10 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     title: "সদস্য ব্যবস্থাপনা",
     items: [
-      { label: "সকল সদস্য", href: "/admin/members", icon: UsersRound, capability: "members", ready: false },
-      { label: "নতুন সদস্য", href: "/admin/members/new", icon: UserCog, capability: "members", ready: false },
-      { label: "সদস্য ক্যাটাগরি", href: "/admin/members/categories", icon: Tags, capability: "members", ready: false },
-      { label: "ইমপোর্ট / এক্সপোর্ট", href: "/admin/members/import", icon: FolderDown, capability: "members", ready: false },
+      { label: "সকল সদস্য", href: "/admin/members", icon: UsersRound, capability: "members", ready: true },
+      { label: "নতুন সদস্য", href: "/admin/members/new", icon: UserCog, capability: "members", ready: true },
+      { label: "সদস্য ক্যাটাগরি", href: "/admin/members/categories", icon: Tags, capability: "members", ready: true },
+      { label: "ইমপোর্ট / এক্সপোর্ট", href: "/admin/members/import", icon: FolderDown, capability: "members", ready: true },
     ],
   },
   {

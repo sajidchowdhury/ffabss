@@ -426,3 +426,89 @@ export const positionPatchSchema = z
 export const positionReorderSchema = z.object({
   order: z.array(z.number().int().positive(), { message: "পদের আইডি তালিকা সঠিক নয়।" }).min(1, "ক্রম পাঠাতে হবে।").max(64),
 });
+
+// ─── Members — directory admin (§S9) ────────────────────────────────────────
+
+export const MEMBER_STATUSES = ["ACTIVE", "INACTIVE"] as const;
+export type MemberStatus = (typeof MEMBER_STATUSES)[number];
+
+export const MEMBER_STATUS_LABELS_BN: Record<MemberStatus, string> = {
+  ACTIVE: "সক্রিয়",
+  INACTIVE: "নিষ্ক্রিয়",
+};
+
+/** List query for /api/admin/members — search, filters, pagination. */
+export const membersQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(12),
+  q: z.string().trim().max(120).optional(),
+  categoryId: z.coerce.number().int().positive().optional(),
+  status: z.enum(MEMBER_STATUSES, { message: "অবস্থা সঠিক নয়।" }).optional(),
+  featured: z
+    .enum(["true", "false"], { message: "উল্লেখযোগ্য ফিল্টার সঠিক নয়।" })
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === "true")),
+});
+export type MembersQueryInput = z.infer<typeof membersQuerySchema>;
+
+/** POST /api/admin/members — memberCode is server-generated (§6.2 rule 4). */
+export const memberCreateSchema = z.object({
+  name: z.string({ message: "সদস্যের নাম দিন।" }).trim().min(2, "সদস্যের নাম কমপক্ষে ২ অক্ষর হতে হবে।").max(120, "সদস্যের নাম খুব লম্বা।"),
+  businessName: z.string().trim().max(150, "প্রতিষ্ঠানের নাম খুব লম্বা।").optional().default(""),
+  businessType: z.string().trim().max(150, "ব্যবসার ধরন খুব লম্বা।").optional().default(""),
+  categoryId: z.coerce.number({ message: "ক্যাটাগরি নির্বাচন করুন।" }).int("ক্যাটাগরি নির্বাচন করুন।").positive("ক্যাটাগরি নির্বাচন করুন।"),
+  businessAddress: z.string().trim().max(400, "ঠিকানা খুব লম্বা।").optional().default(""),
+  phone: optionalPhone.optional().default(""),
+  whatsapp: optionalPhone.optional().default(""),
+  description: z.string().trim().max(3000, "বিবরণ খুব লম্বা (সর্বোচ্চ ৩,০০০ অক্ষর)।").optional().default(""),
+  photoPath: optionalImagePath.optional().default(""),
+  businessPhotoPath: optionalImagePath.optional().default(""),
+  status: z.enum(MEMBER_STATUSES, { message: "অবস্থা নির্বাচন করুন।" }).default("ACTIVE"),
+  isFeatured: z.boolean().default(false),
+  showPhone: z.boolean().default(false),
+  showWhatsapp: z.boolean().default(false),
+  showAddress: z.boolean().default(true),
+});
+export type MemberCreateInput = z.infer<typeof memberCreateSchema>;
+
+/** PATCH /api/admin/members/[id] — partial update (at least one field). */
+export const memberPatchSchema = z
+  .object({
+    name: memberCreateSchema.shape.name.optional(),
+    businessName: memberCreateSchema.shape.businessName.optional(),
+    businessType: memberCreateSchema.shape.businessType.optional(),
+    categoryId: memberCreateSchema.shape.categoryId.optional(),
+    businessAddress: memberCreateSchema.shape.businessAddress.optional(),
+    phone: optionalPhone.optional(),
+    whatsapp: optionalPhone.optional(),
+    description: memberCreateSchema.shape.description.optional(),
+    photoPath: optionalImagePath.nullable().optional(),
+    businessPhotoPath: optionalImagePath.nullable().optional(),
+    status: memberCreateSchema.shape.status.optional(),
+    isFeatured: z.boolean().optional(),
+    showPhone: z.boolean().optional(),
+    showWhatsapp: z.boolean().optional(),
+    showAddress: z.boolean().optional(),
+  })
+  .refine((d) => Object.keys(d).length > 0, { message: "সংরক্ষণের জন্য কিছু দেওয়া হয়নি।" });
+export type MemberPatchInput = z.infer<typeof memberPatchSchema>;
+
+const categoryNameField = z
+  .string()
+  .trim()
+  .min(2, "ক্যাটাগরির নাম কমপক্ষে ২ অক্ষর হতে হবে।")
+  .max(100, "ক্যাটাগরির নাম খুব লম্বা।");
+
+/** POST /api/admin/member-categories. */
+export const memberCategoryCreateSchema = z.object({ nameBn: categoryNameField });
+export type MemberCategoryCreateInput = z.infer<typeof memberCategoryCreateSchema>;
+
+/** PATCH /api/admin/member-categories/[id]. */
+export const memberCategoryPatchSchema = z
+  .object({ nameBn: categoryNameField })
+  .refine((d) => Object.keys(d).length > 0, { message: "সংরক্ষণের জন্য কিছু দেওয়া হয়নি।" });
+
+/** Reorder body — the complete list of category ids in their new order. */
+export const memberCategoryReorderSchema = z.object({
+  order: z.array(z.number().int().positive(), { message: "ক্যাটাগরি আইডি তালিকা সঠিক নয়।" }).min(1, "ক্রম পাঠাতে হবে।").max(64),
+});
