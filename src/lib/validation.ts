@@ -266,3 +266,53 @@ export const leaderMessageSaveSchema = z.object({
   isActive: z.boolean(),
 });
 export type LeaderMessageSaveInput = z.infer<typeof leaderMessageSaveSchema>;
+
+// ─── About sections (§S7) ──────────────────────────────────────────────────
+
+export const ABOUT_SECTION_KEYS = [
+  "introduction",
+  "history",
+  "objectives",
+  "activities",
+  "constitution",
+  "future_plan",
+] as const;
+export type AboutSectionKey = (typeof ABOUT_SECTION_KEYS)[number];
+
+export const ABOUT_SECTION_LABELS_BN: Record<AboutSectionKey, string> = {
+  introduction: "পরিচিতি",
+  history: "আমাদের ইতিহাস",
+  objectives: "লক্ষ্য ও উদ্দেশ্য",
+  activities: "কার্যক্রম",
+  constitution: "গঠনতন্ত্র",
+  future_plan: "ভবিষ্যৎ পরিকল্পনা",
+};
+
+const optionalPdfPath = z
+  .string()
+  .trim()
+  .max(300, "পথ খুব লম্বা।")
+  .refine(
+    (v) => v === "" || /^\/uploads\/[a-z][a-z0-9_-]*\/[A-Za-z0-9._-]+\.pdf$/.test(v),
+    "শুধু এই সাইটে আপলোড করা PDF ফাইল ব্যবহার করা যাবে।"
+  );
+
+/** PATCH body for one about section — at least one field must be present. */
+export const aboutSectionPatchSchema = z
+  .object({
+    titleBn: z.string().trim().min(1, "সেকশনের শিরোনাম দিন।").max(120, "শিরোনাম খুব লম্বা।").optional(),
+    content: z.string().max(60000, "বিষয়বস্তু খুব লম্বা (সর্বোচ্চ ৬০,০০০ অক্ষর)।").optional(),
+    imagePath: optionalImagePath.nullable().optional(),
+    pdfPath: optionalPdfPath.nullable().optional(),
+    isPublished: z.boolean().optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, { message: "সংরক্ষণের জন্য কিছু দেওয়া হয়নি।" });
+export type AboutSectionPatchInput = z.infer<typeof aboutSectionPatchSchema>;
+
+/** Reorder body — the complete list of about section slugs in their new order. */
+export const aboutReorderSchema = z.object({
+  order: z
+    .array(z.enum(ABOUT_SECTION_KEYS, { message: "অজানা সেকশন পাওয়া গেছে — শুধু বিদ্যমান সেকশনের ক্রম পাঠান।" }))
+    .min(1, "সেকশনের ক্রম পাঠাতে হবে।")
+    .max(32),
+});

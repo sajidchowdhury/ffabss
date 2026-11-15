@@ -193,3 +193,39 @@
 .admin-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* ─── MDXEditor rich-text (§S7) — Bengali typography + FABSS theme ─── */
+.fabss-mdx-shell .mdxeditor {
+  --editor-base-font-size: 1.0625rem;
+  --editor-font-family: var(--font-hind), ui-sans-serif, system-ui, sans-serif;
+  --editor-text-selected-background: color-mix(in srgb, #c9a227 35%, transparent);
+  --editor-root-border-color: var(--border);
+  border-radius: 0.5rem;
+  font-family: var(--editor-font-family);
+}
+.fabss-mdx-shell .mdxeditor [data-lexical-editor] {
+  font-family: var(--editor-font-family);
+  line-height: 1.8;
+  padding: 0.75rem 1rem;
+}
+.fabss-mdx-shell .mdxeditor .toolbar {
+  row-gap: 0.25rem;
+  overflow-x: auto;
+}
+.fabss-mdx-shell .mdxeditor .toolbar button {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+}
+.fabss-mdx-shell .mdxeditor [data-lexical-editor] p {
+  margin: 0 0 0.75rem;
+}
+.fabss-mdx-shell .mdxeditor [data-lexical-editor] ul,
+.fabss-mdx-shell .mdxeditor [data-lexical-editor] ol {
+  margin: 0 0 0.75rem 1.5rem;
+}
+.fabss-mdx-shell .mdxeditor h1,
+.fabss-mdx-shell .mdxeditor h2,
+.fabss-mdx-shell .mdxeditor h3 {
+  font-family: var(--font-noto-serif), serif;
+  color: var(--primary);
+}
