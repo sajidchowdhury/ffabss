@@ -4,14 +4,15 @@
  * as "শীঘ্রৈ" (coming soon) placeholders that cannot be clicked.
  */
 import {
+  BadgeCheck,
   BadgePlus,
-  CalendarClock,
   FolderDown,
   Globe2,
   History,
   LayoutDashboard,
   ListTree,
   Megaphone,
+  MessageSquarePlus,
   MessageSquareWarning,
   Network,
   ScrollText,
@@ -81,9 +82,9 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     title: "অভিযোগ ব্যবস্থাপনা",
     items: [
-      { label: "সকল অভিযোগ", href: "/admin/complaints", icon: MessageSquareWarning, capability: "complaints", ready: false },
-      { label: "নতুন অভিযোগ", href: "/admin/complaints?status=NEW", icon: Wrench, capability: "complaints", ready: false },
-      { label: "সমাধান হয়েছে", href: "/admin/complaints?status=RESOLVED", icon: CalendarClock, capability: "complaints", ready: false },
+      { label: "সকল অভিযোগ", href: "/admin/complaints", icon: MessageSquareWarning, capability: "complaints", ready: true },
+      { label: "নতুন অভিযোগ", href: "/admin/complaints?status=NEW", icon: MessageSquarePlus, capability: "complaints", ready: true },
+      { label: "সমাধান হয়েছে", href: "/admin/complaints?status=RESOLVED", icon: BadgeCheck, capability: "complaints", ready: true },
     ],
   },
   {

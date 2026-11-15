@@ -659,3 +659,153 @@ export const noticeCategoryPatchSchema = z
 export const noticeCategoryReorderSchema = z.object({
   order: z.array(z.number().int().positive(), { message: "ক্যাটাগরি আইডি তালিকা সঠিক নয়।" }).min(1, "ক্রম পাঠাতে হবে।").max(64),
 });
+
+// ─── Complaints (§S12) ─────────────────────────────────────────────────────
+//
+// Workflow: নতুন → পর্যালোচনাধীন → ব্যবস্থা গ্রহণ করা হচ্ছে → সমাধান হয়েছে → বন্ধ.
+// History is append-only (schema-level rule, enforced at the API layer).
+// Identity data is never publicly listable — tracking requires BOTH the
+// tracking ID and the submitter's mobile number.
+
+export const COMPLAINT_STATUSES = ["NEW", "UNDER_REVIEW", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const;
+export type ComplaintStatus = (typeof COMPLAINT_STATUSES)[number];
+
+export const COMPLAINT_STATUS_LABELS_BN: Record<ComplaintStatus, string> = {
+  NEW: "নতুন",
+  UNDER_REVIEW: "পর্যালোচনাধীন",
+  IN_PROGRESS: "ব্যবস্থা গ্রহণ করা হচ্ছে",
+  RESOLVED: "সমাধান হয়েছে",
+  CLOSED: "বন্ধ",
+};
+
+export const COMPLAINT_STATUS_DESCRIPTIONS_BN: Record<ComplaintStatus, string> = {
+  NEW: "অভিযোগটি গ্রহণ করা হয়েছে — পর্যালোচনার অপেক্ষায় আছে।",
+  UNDER_REVIEW: "সংশ্লিষ্ট কর্তৃপক্ষ অভিযোগটি পর্যালোচনা করছেন।",
+  IN_PROGRESS: "অভিযোগ মোকাবিলায় প্রয়োজনীয় ব্যবস্থা নেওয়া হচ্ছে।",
+  RESOLVED: "অভিযোগের সমাধান করা হয়েছে।",
+  CLOSED: "অভিযোগটি নিষ্পত্তি হয়ে বন্ধ করা হয়েছে।",
+};
+
+/** Workflow order — admin UI walks this path forward. */
+export const COMPLAINT_WORKFLOW: readonly ComplaintStatus[] = COMPLAINT_STATUSES;
+
+/**
+ * Canonical Bangladeshi mobile: 01[3-9]XXXXXXXX. Accepts Bangla digits,
+ * +880/880 prefixes and stray separators; returns the bare local form.
+ */
+export function normalizeBnPhone(raw: string): string {
+  const digits = toEnDigits(raw).replace(/\D/g, "");
+  let local = digits;
+  if (local.startsWith("880")) local = local.slice(3);
+  if (!local.startsWith("0") && local.length === 10) local = `0${local}`;
+  return local;
+}
+
+export function isBnMobile(normalized: string): boolean {
+  return /^01[3-9]\d{8}$/.test(normalized);
+}
+
+/** Required, normalised Bangladeshi mobile (stores bare local format). */
+const complaintPhone = z
+  .string()
+  .trim()
+  .min(1, "মোবাইল নম্বর দিন।")
+  .max(24, "মোবাইল নম্বর খুব লম্বা।")
+  .transform(normalizeBnPhone)
+  .refine(isBnMobile, "সঠিক বাংলাদেশি মোবাইল নম্বর দিন (যেমন ০১৭১২৩৪৫৬৭৮)।");
+
+/** Tracking ID format FABSS-C-YYYY-NNNN — uppercase, whitespace stripped. */
+export const complaintTrackingIdSchema = z
+  .string()
+  .trim()
+  .min(1, "ট্র্যাকিং আইডি দিন।")
+  .max(30, "ট্র্যাকিং আইডি সঠিক নয়।")
+  .transform((v) => v.toUpperCase().replace(/\s+/g, ""))
+  .refine((v) => /^FABSS-C-\d{4}-\d{4}$/.test(v), {
+    message: "ট্র্যাকিং আইডি সঠিক নয় — যেমন FABSS-C-2025-0001।",
+  });
+
+/** Attachment uploaded through /api/complaints/attachment (folder=complaints). */
+export const complaintAttachmentSchema = z.object({
+  filePath: z
+    .string()
+    .trim()
+    .startsWith("/uploads/complaints/", { message: "অ্যাটাচমেন্টের পথ সঠিক নয়।" })
+    .max(300, "অ্যাটাচমেন্টের পথ খুব লম্বা।"),
+  originalName: z.string().trim().min(1, "ফাইলের নাম প্রয়োজন।").max(200, "ফাইলের নাম খুব লম্বা।"),
+  mimeType: z.enum(["image/jpeg", "image/png", "image/webp", "application/pdf"], {
+    message: "অ্যাটাচমেন্ট শুধু JPG, PNG, WebP ছবি অথবা PDF হতে পারে।",
+  }),
+  size: z
+    .number({ message: "ফাইলের আকার সঠিক নয়।" })
+    .int()
+    .positive("ফাইলের আকার সঠিক নয়।")
+    .max(5 * 1024 * 1024, "অ্যাটাচমেন্ট খুব বড় — সর্বোচ্চ ৫ মেগাবাইট।"),
+});
+export type ComplaintAttachmentInput = z.infer<typeof complaintAttachmentSchema>;
+
+/** POST /api/complaints — public submission (rate-limited 3/hour/IP). */
+export const complaintCreateSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "আপনার নাম লিখুন (কমপক্ষে ২ অক্ষর)।")
+    .max(100, "নাম খুব লম্বা (সর্বোচ্চ ১০০ অক্ষর)।"),
+  phone: complaintPhone,
+  businessName: z.string().trim().max(150, "প্রতিষ্ঠান/ব্যবসার নাম খুব লম্বা।").optional().default(""),
+  categoryId: z.coerce
+    .number({ message: "অভিযোগের ধরন নির্বাচন করুন।" })
+    .int()
+    .positive("অভিযোগের ধরন নির্বাচন করুন।"),
+  description: z
+    .string()
+    .trim()
+    .min(20, "বিবরণ কমপক্ষে ২০ অক্ষরের লিখুন — বিস্তারিত লিখলে সমাধান দ্রুত হয়।")
+    .max(3000, "বিবরণ খুব লম্বা (সর্বোচ্চ ৩,০০০ অক্ষর)।"),
+  attachment: complaintAttachmentSchema.nullish(),
+});
+export type ComplaintCreateInput = z.infer<typeof complaintCreateSchema>;
+
+/** POST /api/complaints/track — both fields required; generic miss response. */
+export const complaintTrackSchema = z.object({
+  trackingId: complaintTrackingIdSchema,
+  phone: complaintPhone,
+});
+export type ComplaintTrackInput = z.infer<typeof complaintTrackSchema>;
+
+/** GET /api/admin/complaints — admin list filters (date = ISO or YYYY-MM-DD). */
+export const complaintsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(15),
+  q: z.string().trim().max(120).optional(),
+  categoryId: z.coerce.number().int().positive().optional(),
+  status: z.enum(COMPLAINT_STATUSES, { message: "অবস্থা সঠিক নয়।" }).optional(),
+  dateFrom: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || !Number.isNaN(Date.parse(v)), { message: "শুরুর তারিখ সঠিক নয়।" })
+    .optional(),
+  dateTo: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || !Number.isNaN(Date.parse(v)), { message: "শেষ তারিখ সঠিক নয়।" })
+    .optional(),
+});
+export type ComplaintsQueryInput = z.infer<typeof complaintsQuerySchema>;
+
+/** PATCH /api/admin/complaints/[id] — assignment + notes (never the content). */
+export const complaintPatchSchema = z
+  .object({
+    assignedToId: z.number().int().positive({ message: "দায়িত্বপ্রাপ্ত কর্মকর্তা সঠিক নয়।" }).nullable().optional(),
+    adminNotes: z.string().trim().max(5000, "অভ্যন্তরীণ নোট খুব লম্বা (সর্বোচ্চ ৫,০০০ অক্ষর)।").optional(),
+    resolutionNote: z.string().trim().max(5000, "সমাধানের নোট খুব লম্বা (সর্বোচ্চ ৫,০০০ অক্ষর)।").optional(),
+  })
+  .refine((d) => Object.keys(d).length > 0, { message: "সংরক্ষণের জন্য কিছু দেওয়া হয়নি।" });
+export type ComplaintPatchInput = z.infer<typeof complaintPatchSchema>;
+
+/** POST /api/admin/complaints/[id]/status — appends one immutable history row. */
+export const complaintStatusSchema = z.object({
+  status: z.enum(COMPLAINT_STATUSES, { message: "অবস্থা সঠিক নয়।" }),
+  note: z.string().trim().max(1000, "নোট খুব লম্বা (সর্বোচ্চ ১,০০০ অক্ষর)।").optional().default(""),
+});
+export type ComplaintStatusInput = z.infer<typeof complaintStatusSchema>;

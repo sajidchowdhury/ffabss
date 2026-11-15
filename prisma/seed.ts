@@ -534,6 +534,105 @@ async function main() {
   });
   console.log("  ✓ workflow sample notices: draft + scheduled + important + archived (নমুনা লেবেলসহ)");
 
+  // 10. Sample complaints (§S12 acceptance demo) — clearly labeled নমুনা,
+  //     covering every workflow stage with append-only history rows.
+  //     Identity data is obviously fictional (017000000xx numbers).
+  const complaintYear = new Date().getFullYear();
+  const complaintCats = await db.complaintCategory.findMany({ orderBy: { sortOrder: "asc" } });
+  const catId = (index: number) => complaintCats[index]?.id ?? complaintCats[0]?.id ?? 1;
+
+  const historyRows = (steps: string[], daysAgoStart: number) =>
+    steps.map((toStatus, i) => ({
+      fromStatus: i === 0 ? null : steps[i - 1],
+      toStatus,
+      note: null,
+      createdAt: new Date(Date.now() - (daysAgoStart - i * 1.5) * 24 * 60 * 60 * 1000),
+    }));
+
+  const sampleComplaints = [
+    {
+      trackingId: `FABSS-C-${complaintYear}-0001`,
+      name: "নমুনা অভিযোগকারী ১",
+      phone: "01700000001",
+      businessName: "নমুনা আড়ত ১",
+      catIndex: 0,
+      status: "CLOSED",
+      daysAgo: 12,
+      description:
+        "(নমুনা) আড়ত এলাকায় স্যাঁতস্যাঁতে অবস্থার কারণে পণ্য নষ্ট হচ্ছিল — ব্যবস্থা নেওয়ার আবেদন জানানো হয়েছিল। এখন নিষ্পত্তি হয়েছে।",
+    },
+    {
+      trackingId: `FABSS-C-${complaintYear}-0002`,
+      name: "নমুনা অভিযোগকারী ২",
+      phone: "01700000002",
+      businessName: null,
+      catIndex: 1,
+      status: "RESOLVED",
+      daysAgo: 8,
+      description:
+        "(নমুনা) সদস্য নিবন্ধন ফি প্রদানের পর রশিদ পাওয়া যায়নি — সমিতি কর্তৃক রশিদ পুনঃপ্রদান করা হয়েছে।",
+    },
+    {
+      trackingId: `FABSS-C-${complaintYear}-0003`,
+      name: "নমুনা অভিযোগকারী ৩",
+      phone: "01700000003",
+      businessName: "নমুনা আড়ত ৩",
+      catIndex: 2,
+      status: "IN_PROGRESS",
+      daysAgo: 4,
+      description:
+        "(নমুনা) আড়ত চত্বরের পার্কিং ব্যবস্থা নিয়ে দ্বন্দ্ব — সমিতির মধ্যস্থতায় সমাধান চলছে।",
+    },
+    {
+      trackingId: `FABSS-C-${complaintYear}-0004`,
+      name: "নমুনা অভিযোগকারী ৪",
+      phone: "01700000004",
+      businessName: null,
+      catIndex: 5,
+      status: "NEW",
+      daysAgo: 1,
+      description:
+        "(নমুনা) অভিযোগ জানানোর প্রক্রিয়া পরীক্ষার জন্য জমা দেওয়া নমুনা অভিযোগ — পর্যালোচনার অপেক্ষায় আছে।",
+    },
+  ] as const;
+
+  for (const c of sampleComplaints) {
+    const steps =
+      c.status === "NEW"
+        ? ["NEW"]
+        : c.status === "UNDER_REVIEW"
+          ? ["NEW", "UNDER_REVIEW"]
+          : c.status === "IN_PROGRESS"
+            ? ["NEW", "UNDER_REVIEW", "IN_PROGRESS"]
+            : c.status === "RESOLVED"
+              ? ["NEW", "UNDER_REVIEW", "IN_PROGRESS", "RESOLVED"]
+              : ["NEW", "UNDER_REVIEW", "IN_PROGRESS", "RESOLVED", "CLOSED"];
+
+    const existing = await db.complaint.findUnique({ where: { trackingId: c.trackingId }, select: { id: true } });
+    if (existing) {
+      await db.complaint.update({
+        where: { trackingId: c.trackingId },
+        data: { status: c.status, description: c.description, categoryId: catId(c.catIndex) },
+      });
+      continue;
+    }
+    await db.complaint.create({
+      data: {
+        trackingId: c.trackingId,
+        name: c.name,
+        phone: c.phone,
+        businessName: c.businessName,
+        categoryId: catId(c.catIndex),
+        description: c.description,
+        status: c.status,
+        createdAt: new Date(Date.now() - c.daysAgo * 24 * 60 * 60 * 1000),
+        statusHistory: { create: historyRows([...steps], c.daysAgo) },
+      },
+    });
+  }
+  console.log(`  ✓ sample complaints: ${sampleComplaints.length} (নমুনা লেবেলসহ, প্রতিটি অবস্থার ইতিহাসসহ)`);
+
+
   // Final counts
   const counts = {
     users: await db.user.count(),
@@ -542,6 +641,7 @@ async function main() {
     members: await db.member.count(),
     committeeMembers: await db.committeeMember.count(),
     notices: await db.notice.count(),
+    complaints: await db.complaint.count(),
     aboutSections: await db.aboutSection.count(),
   };
   console.log("✅ Seed complete:", counts);
