@@ -30,7 +30,7 @@ const SITE_SETTINGS: SettingRow[] = [
   { key: "established_year", value: "", group: "general", type: "text", labelBn: "প্রতিষ্ঠাকাল (সাল)", sortOrder: 5 },
   { key: "address_bn", value: "", group: "general", type: "textarea", labelBn: "ঠিকানা", sortOrder: 6 },
   // branding
-  { key: "logo_path", value: "/images/logo.png", group: "branding", type: "image", labelBn: "লোগো", sortOrder: 1 },
+  { key: "logo_path", value: "/images/logo.jpg", group: "branding", type: "image", labelBn: "লোগো", sortOrder: 1 },
   { key: "footer_text_bn", value: "", group: "branding", type: "textarea", labelBn: "ফুটার টেক্সট", sortOrder: 2 },
   // contact
   { key: "phone", value: "", group: "contact", type: "text", labelBn: "ফোন", sortOrder: 1 },
@@ -50,7 +50,7 @@ const SITE_SETTINGS: SettingRow[] = [
     labelBn: "ডিফল্ট বিবরণ",
     sortOrder: 2,
   },
-  { key: "og_image", value: "/images/market-hero.jpg", group: "seo", type: "image", labelBn: "OG ইমেজ", sortOrder: 3 },
+  { key: "og_image", value: "/images/hero-market.jpg", group: "seo", type: "image", labelBn: "OG ইমেজ", sortOrder: 3 },
 ];
 
 // ─── Category defaults ─────────────────────────────────────────────────────
@@ -106,7 +106,7 @@ const HOMEPAGE_SECTIONS = [
     config: {
       heading: "ফল আড়তদার ব্যবসায়ী সমবায় সমিতি",
       subheading: "ফল ব্যবসায়ীদের অধিকার, মর্যাদা ও পারস্পরিক সহযোগিতা নিশ্চিত করতে আমরা একসঙ্গে কাজ করছি।",
-      imagePath: "/images/market-hero.jpg",
+      imagePath: "/images/hero-market.jpg",
       primaryCta: { label: "আমাদের সম্পর্কে", href: "/about" },
       secondaryCta: { label: "সদস্য পরিচিতি", href: "/members" },
     },

@@ -13,12 +13,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import {
-  NAV_ITEMS,
-  SITE_NAME_BN_LINE1,
-  SITE_NAME_BN_LINE2,
-  SITE_SHORT_NAME,
-} from "@/lib/site-defaults";
+import { NAV_ITEMS, splitSiteNameBn } from "@/lib/site-defaults";
 import { cn } from "@/lib/utils";
 
 function isActive(pathname: string, href: string) {
@@ -26,10 +21,18 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Sticky green site header with gold active indicators and a mobile drawer. */
-export function SiteHeader() {
+type SiteHeaderProps = {
+  nameBn: string;
+  shortName: string;
+  logoPath: string;
+};
+
+/** Sticky green site header with gold active indicators and a mobile drawer — branding from site settings. */
+export function SiteHeader({ nameBn, shortName, logoPath }: SiteHeaderProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [line1, line2] = splitSiteNameBn(nameBn);
+  const secondLine = line2 ? `${line2} (${shortName})` : shortName;
 
   return (
     <header className="sticky top-0 z-50 w-full bg-primary text-primary-foreground shadow-md">
@@ -42,20 +45,21 @@ export function SiteHeader() {
           >
             <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-white ring-2 ring-gold/70 md:h-14 md:w-14">
               <Image
-                src="/images/logo.png"
+                src={logoPath}
                 alt="সমিতির প্রতীক"
                 fill
                 sizes="56px"
                 className="object-cover"
                 priority
+                unoptimized={logoPath.startsWith("/uploads/")}
               />
             </span>
             <span className="min-w-0 leading-tight">
               <span className="block truncate font-heading text-[15px] font-semibold md:text-lg">
-                {SITE_NAME_BN_LINE1}
+                {line1 || nameBn}
               </span>
               <span className="block truncate text-xs text-primary-foreground/75 md:text-sm">
-                {SITE_NAME_BN_LINE2} ({SITE_SHORT_NAME})
+                {secondLine}
               </span>
             </span>
           </Link>
@@ -106,17 +110,18 @@ export function SiteHeader() {
                 <div className="flex items-center gap-3">
                   <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-white ring-2 ring-gold/70">
                     <Image
-                      src="/images/logo.png"
+                      src={logoPath}
                       alt="সমিতির প্রতীক"
                       fill
                       sizes="44px"
                       className="object-cover"
+                      unoptimized={logoPath.startsWith("/uploads/")}
                     />
                   </span>
                   <SheetTitle className="text-left font-heading text-base leading-snug">
-                    {SITE_NAME_BN_LINE1}{" "}
+                    {line1 || nameBn}{" "}
                     <span className="block text-sm font-normal text-primary-foreground/75">
-                      {SITE_NAME_BN_LINE2} ({SITE_SHORT_NAME})
+                      {secondLine}
                     </span>
                   </SheetTitle>
                 </div>

@@ -111,7 +111,7 @@ export default function HomePage() {
             <div className="relative">
               <div className="overflow-hidden rounded-3xl border border-gold/40 shadow-2xl">
                 <Image
-                  src="/images/hero-market.png"
+                  src="/images/hero-market.jpg"
                   alt="ফলের পাইকারি বাজার — ঝুড়িঝুড়ি তাজা ফল"
                   width={1152}
                   height={864}

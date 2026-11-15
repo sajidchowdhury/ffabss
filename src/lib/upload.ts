@@ -8,11 +8,12 @@ import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
 import { db } from "@/lib/db";
+import { UPLOAD_FOLDERS, type UploadFolder } from "@/lib/upload-constants";
+
+export { UPLOAD_FOLDERS };
+export type { UploadFolder };
 
 export const UPLOAD_ROOT = path.join(process.cwd(), "public", "uploads");
-
-export const UPLOAD_FOLDERS = ["media", "logos", "notices", "members", "committees"] as const;
-export type UploadFolder = (typeof UPLOAD_FOLDERS)[number];
 
 const IMAGE_BYTES = 2 * 1024 * 1024; // 2MB
 const PDF_BYTES = 5 * 1024 * 1024; // 5MB

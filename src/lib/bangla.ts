@@ -23,6 +23,23 @@ export function toBn(input: number | string): string {
   return String(input).replace(/[0-9]/g, (digit) => BN_DIGITS[Number(digit)]);
 }
 
+/** Convert Bengali digits back to Latin digits (for input validation). */
+export function toEnDigits(input: string): string {
+  return input.replace(/[০-৯]/g, (digit) => String(BN_DIGITS.indexOf(digit)));
+}
+
+/** Human readable file size in Bengali — "১.২ মেগাবাইট", "৩৪৫ কিলোবাইট". */
+export function formatBnBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return "—";
+  if (bytes >= 1024 * 1024) {
+    return `${toBn((bytes / (1024 * 1024)).toFixed(1))} মেগাবাইট`;
+  }
+  if (bytes >= 1024) {
+    return `${toBn(Math.round(bytes / 1024))} কিলোবাইট`;
+  }
+  return `${toBn(bytes)} বাইট`;
+}
+
 /** Format a date as "১৫ নভেম্বর ২০২৫" */
 export function formatBnDate(value: Date | string | number): string {
   const date = value instanceof Date ? value : new Date(value);

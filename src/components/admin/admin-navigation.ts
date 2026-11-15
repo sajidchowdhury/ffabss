@@ -50,7 +50,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: "হোমপেজ সেকশন", href: "/admin/homepage", icon: Globe2, capability: "homepage", ready: false },
       { label: "সভাপতি ও সম্পাদকের বাণী", href: "/admin/homepage/messages", icon: BadgePlus, capability: "homepage", ready: false },
       { label: "আমাদের সম্পর্কে", href: "/admin/about", icon: ScrollText, capability: "about", ready: false },
-      { label: "সেটিংস", href: "/admin/settings", icon: Settings2, capability: "settings", ready: false },
+      { label: "সেটিংস", href: "/admin/settings", icon: Settings2, capability: "settings", ready: true },
     ],
   },
   {
@@ -89,7 +89,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     title: "সিস্টেম",
     items: [
-      { label: "মিডিয়া লাইব্রেরি", href: "/admin/media", icon: FolderDown, capability: "media", ready: false },
+      { label: "মিডিয়া লাইব্রেরি", href: "/admin/media", icon: FolderDown, capability: "media", ready: true },
       { label: "ব্যবহারকারী ও ভূমিকা", href: "/admin/users", icon: UserCog, capability: "users", ready: true },
       { label: "কার্যক্রম লগ", href: "/admin/logs", icon: ScrollText, capability: "logs", ready: true },
     ],

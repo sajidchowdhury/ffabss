@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   icons: {
-    icon: "/images/logo.png",
+    icon: "/images/logo.jpg",
   },
   openGraph: {
     type: "website",

@@ -39,3 +39,16 @@ export const SITE_CONTACT = {
   facebook: "",
   youtube: "",
 };
+
+/**
+ * Split the (possibly admin-edited) Bengali association name into two balanced
+ * display lines for the header/footer brand block. The seeded 5-word name
+ * splits exactly as the original design: "ফল আড়তদার ব্যবসায়ী" / "সমবায় সমিতি".
+ */
+export function splitSiteNameBn(name: string): [string, string] {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return ["", ""];
+  if (words.length <= 2) return [words.join(" "), ""];
+  const cut = Math.ceil(words.length / 2);
+  return [words.slice(0, cut).join(" "), words.slice(cut).join(" ")];
+}
