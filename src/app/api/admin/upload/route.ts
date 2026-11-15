@@ -53,5 +53,12 @@ export async function POST(req: NextRequest) {
     ipAddress: getClientIp(req),
   });
 
-  return NextResponse.json({ ok: true, url: result.url, mediaId: result.mediaId });
+  return NextResponse.json({
+    ok: true,
+    url: result.url,
+    mediaId: result.mediaId,
+    originalName: result.originalName,
+    mimeType: result.mimeType,
+    size: result.size,
+  });
 }

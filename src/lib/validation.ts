@@ -512,3 +512,150 @@ export const memberCategoryPatchSchema = z
 export const memberCategoryReorderSchema = z.object({
   order: z.array(z.number().int().positive(), { message: "ক্যাটাগরি আইডি তালিকা সঠিক নয়।" }).min(1, "ক্রম পাঠাতে হবে।").max(64),
 });
+
+// ─── Notices (§S11) ────────────────────────────────────────────────────────
+
+export const NOTICE_STATUSES = ["DRAFT", "PUBLISHED", "ARCHIVED"] as const;
+export type NoticeStatus = (typeof NOTICE_STATUSES)[number];
+
+export const NOTICE_STATUS_LABELS_BN: Record<NoticeStatus, string> = {
+  DRAFT: "খসড়া",
+  PUBLISHED: "প্রকাশিত",
+  ARCHIVED: "সংরক্ষিত",
+};
+
+/**
+ * Latin-digest slug — lowercase letters/digits separated by single hyphens.
+ * Bengali titles cannot produce a stable latin slug, so the server falls
+ * back to a generated one (generateNoticeSlug) when the field is left empty.
+ */
+export const noticeSlugSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(3, "স্লাগ কমপক্ষে ৩ অক্ষরের হতে হবে।")
+  .max(200, "স্লাগ খুব লম্বা।")
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "স্লাগে শুধু ছোট হাতের ইংরেজি অক্ষর, সংখ্যা ও হাইফেন (-) ব্যবহার করা যাবে।");
+
+/** Server-side slug generator from a Bengali or latin title. */
+export function generateNoticeSlug(title: string): string {
+  const latin = title
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, " ")
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/-{2,}/g, "-")
+    .replace(/^-+|-+$/g, "");
+  if (latin.length >= 3) return latin.slice(0, 180);
+  return `notice-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/** Attachment registered through /api/admin/upload with folder=notices. */
+export const noticeAttachmentSchema = z.object({
+  filePath: z
+    .string()
+    .trim()
+    .startsWith("/uploads/notices/", { message: "অ্যাটাচমেন্টের পথ সঠিক নয়।" })
+    .max(300, "অ্যাটাচমেন্টের পথ খুব লম্বা।"),
+  originalName: z.string().trim().min(1, "ফাইলের নাম প্রয়োজন।").max(200, "ফাইলের নাম খুব লম্বা।"),
+  mimeType: z.enum(["image/jpeg", "image/png", "image/webp", "application/pdf"], {
+    message: "অ্যাটাচমেন্ট শুধু JPG, PNG, WebP ছবি অথবা PDF হতে পারে।",
+  }),
+  size: z
+    .number({ message: "ফাইলের আকার সঠিক নয়।" })
+    .int()
+    .positive("ফাইলের আকার সঠিক নয়।")
+    .max(5 * 1024 * 1024, "অ্যাটাচমেন্ট খুব বড় — সর্বোচ্চ ৫ মেগাবাইট।"),
+});
+export type NoticeAttachmentInput = z.infer<typeof noticeAttachmentSchema>;
+
+/** publishAt accepts any parseable datetime string ("" = clear / publish now). */
+const publishAtField = z
+  .string()
+  .trim()
+  .optional()
+  .default("")
+  .refine((v) => v === "" || !Number.isNaN(Date.parse(v)), {
+    message: "প্রকাশের তারিখ ও সময় সঠিক নয়।",
+  });
+
+const noticeTitleField = z
+  .string()
+  .trim()
+  .min(3, "নোটিশের শিরোনাম কমপক্ষে ৩ অক্ষর হতে হবে।")
+  .max(200, "নোটিশের শিরোনাম খুব লম্বা।");
+const noticeContentField = z
+  .string()
+  .trim()
+  .min(3, "নোটিশের বিষয়বস্তু লিখুন।")
+  .max(20000, "বিষয়বস্তু খুব লম্বা (সর্বোচ্চ ২০,০০০ অক্ষর)।");
+const noticeExcerptField = z
+  .string()
+  .trim()
+  .max(500, "সারসংক্ষেপ খুব লম্বা (সর্বোচ্চ ৫০০ অক্ষর)।");
+const noticeAttachmentsField = z
+  .array(noticeAttachmentSchema)
+  .max(10, "সর্বোচ্চ ১০টি অ্যাটাচমেন্ট যোগ করা যায়।")
+  .optional()
+  .default([]);
+
+/** POST /api/admin/notices — slug empty → generated server-side. */
+export const noticeCreateSchema = z.object({
+  titleBn: noticeTitleField,
+  slug: noticeSlugSchema.optional().or(z.literal("")),
+  categoryId: z.coerce
+    .number({ message: "ক্যাটাগরি নির্বাচন করুন।" })
+    .int()
+    .positive("ক্যাটাগরি নির্বাচন করুন।"),
+  excerpt: noticeExcerptField.optional().default(""),
+  content: noticeContentField,
+  status: z.enum(NOTICE_STATUSES, { message: "অবস্থা সঠিক নয়।" }).default("DRAFT"),
+  isPinned: z.boolean().default(false),
+  isImportant: z.boolean().default(false),
+  publishAt: publishAtField,
+  attachments: noticeAttachmentsField,
+});
+export type NoticeCreateInput = z.infer<typeof noticeCreateSchema>;
+
+/** PATCH /api/admin/notices/[id] — partial; publishAt "" clears the date. */
+export const noticePatchSchema = z
+  .object({
+    titleBn: noticeTitleField.optional(),
+    slug: noticeSlugSchema.optional(),
+    categoryId: z.coerce.number().int().positive().optional(),
+    excerpt: noticeExcerptField.optional(),
+    content: noticeContentField.optional(),
+    status: z.enum(NOTICE_STATUSES, { message: "অবস্থা সঠিক নয়।" }).optional(),
+    isPinned: z.boolean().optional(),
+    isImportant: z.boolean().optional(),
+    publishAt: publishAtField.optional(),
+    addAttachments: noticeAttachmentsField.optional(),
+    removeAttachmentIds: z
+      .array(z.number().int().positive())
+      .max(20, "একসঙ্গে সর্বোচ্চ ২০টি অ্যাটাচমেন্ট সরানো যায়।")
+      .optional(),
+  })
+  .refine((d) => Object.keys(d).length > 0, { message: "সংরক্ষণের জন্য কিছু দেওয়া হয়নি।" });
+export type NoticePatchInput = z.infer<typeof noticePatchSchema>;
+
+/** Query for admin list and public board. */
+export const noticesQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(12),
+  q: z.string().trim().max(120).optional(),
+  categoryId: z.coerce.number().int().positive().optional(),
+  status: z.enum(NOTICE_STATUSES, { message: "অবস্থা সঠিক নয়।" }).optional(),
+});
+export type NoticesQueryInput = z.infer<typeof noticesQuerySchema>;
+
+/** Notice categories — same lifecycle rules as member categories. */
+export const noticeCategoryCreateSchema = z.object({ nameBn: categoryNameField });
+export type NoticeCategoryCreateInput = z.infer<typeof noticeCategoryCreateSchema>;
+
+export const noticeCategoryPatchSchema = z
+  .object({ nameBn: categoryNameField })
+  .refine((d) => Object.keys(d).length > 0, { message: "সংরক্ষণের জন্য কিছু দেওয়া হয়নি।" });
+
+export const noticeCategoryReorderSchema = z.object({
+  order: z.array(z.number().int().positive(), { message: "ক্যাটাগরি আইডি তালিকা সঠিক নয়।" }).min(1, "ক্রম পাঠাতে হবে।").max(64),
+});

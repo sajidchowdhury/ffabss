@@ -73,9 +73,9 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     title: "নোটিশ ব্যবস্থাপনা",
     items: [
-      { label: "সকল নোটিশ", href: "/admin/notices", icon: Megaphone, capability: "notices", ready: false },
-      { label: "নতুন নোটিশ", href: "/admin/notices/new", icon: Wrench, capability: "notices", ready: false },
-      { label: "নোটিশ ক্যাটাগরি", href: "/admin/notices/categories", icon: Tags, capability: "notices", ready: false },
+      { label: "সকল নোটিশ", href: "/admin/notices", icon: Megaphone, capability: "notices", ready: true },
+      { label: "নতুন নোটিশ", href: "/admin/notices/new", icon: Wrench, capability: "notices", ready: true },
+      { label: "নোটিশ ক্যাটাগরি", href: "/admin/notices/categories", icon: Tags, capability: "notices", ready: true },
     ],
   },
   {

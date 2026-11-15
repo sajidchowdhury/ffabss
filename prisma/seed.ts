@@ -455,6 +455,85 @@ async function main() {
   });
   console.log("  ✓ sample notices: 2 (PUBLISHED)");
 
+  // 9b. Workflow sample notices (§S11 acceptance demonstration) — draft,
+  //     scheduled (future publishAt), important + archived. Clearly নমুনা.
+  const electionCat = await db.noticeCategory.findFirst({ where: { nameBn: "নির্বাচন" } }) ?? meetingCat;
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  await db.notice.upsert({
+    where: { slug: "sample-notice-draft" },
+    update: {
+      status: "DRAFT",
+      isImportant: false,
+      isPinned: false,
+    },
+    create: {
+      titleBn: "নমুনা খসড়া নোটিশ: (প্রশাসক দেখবেন, পাবলিকে দৃশ্যমান নয়)",
+      slug: "sample-notice-draft",
+      categoryId: memberCat?.id,
+      excerpt: "এই নোটিশটি খসড়া অবস্থায় আছে — শুধু প্রশাসক প্যানেলে দেখা যাবে।",
+      content:
+        "এটি একটি নমুনা খসড়া নোটিশ।\n\nখসড়া নোটিশ পাবলিক নোটিশ বোর্ডে কখনো দেখা যায় না — প্রকাশ করলে সঙ্গে সঙ্গে বোর্ডে চলে আসে।",
+      status: "DRAFT",
+      publishAt: null,
+    },
+  });
+  await db.notice.upsert({
+    where: { slug: "sample-notice-scheduled" },
+    update: {
+      status: "PUBLISHED",
+      isImportant: false,
+      isPinned: false,
+      publishAt: tomorrow,
+    },
+    create: {
+      titleBn: "নমুনা নির্ধারিত নোটিশ: (আগামীকাল স্বয়ংক্রিয়ভাবে প্রকাশ হবে)",
+      slug: "sample-notice-scheduled",
+      categoryId: electionCat?.id,
+      excerpt: "এই নোটিশটি নির্দিষ্ট সময়ে (publishAt) স্বয়ংক্রিয়ভাবে পাবলিক বোর্ডে প্রকাশ পাবে।",
+      content:
+        "এটি একটি নমুনা নির্ধারিত নোটিশ।\n\npublishAt ভবিষ্যতের হলে নোটিশটি পাবলিক বোর্ডে দেখা যায় না; নির্ধারিত সময় হলে স্বয়ংক্রিয়ভাবে প্রকাশ পায়।",
+      status: "PUBLISHED",
+      publishAt: tomorrow,
+    },
+  });
+  await db.notice.upsert({
+    where: { slug: "sample-notice-important" },
+    update: {
+      isImportant: true,
+      status: "PUBLISHED",
+    },
+    create: {
+      titleBn: "নমুনা গুরুত্বপূর্ণ নোটিশ: জরুরি নির্দেশনা",
+      slug: "sample-notice-important",
+      categoryId: meetingCat?.id,
+      excerpt: "গুরুত্বপূর্ণ ব্যাজসহ নমুনা নোটিশ — পাবলিক বোর্ডে লাল ব্যাজ দেখা যাবে।",
+      content:
+        "এটি একটি নমুনা গুরুত্বপূর্ণ নোটিশ।\n\nগুরুত্বপূর্ণ চিহ্নিত নোটিশ তালিকায় লাল ব্যাজসহ দেখা যায়।",
+      status: "PUBLISHED",
+      isImportant: true,
+      publishAt: new Date(),
+    },
+  });
+  await db.notice.upsert({
+    where: { slug: "sample-notice-archived" },
+    update: {
+      status: "ARCHIVED",
+      isImportant: false,
+      isPinned: false,
+    },
+    create: {
+      titleBn: "নমুনা সংরক্ষিত নোটিশ: (পুরোনো রেকর্ড, পাবলিকে দৃশ্যমান নয়)",
+      slug: "sample-notice-archived",
+      categoryId: memberCat?.id,
+      excerpt: "এই নোটিশটি আর্কাইভ করা হয়েছে — রেকর্ড সংরক্ষিত থাকে, পাবলিক বোর্ডে দেখা যায় না।",
+      content:
+        "এটি একটি নমুনা সংরক্ষিত নোটিশ।\n\nআর্কাইভ করা নোটিশ রেকর্ড হিসেবে প্রশাসক প্যানেলে থেকে যায়, কিন্তু পাবলিক বোর্ড থেকে সরে যায়।",
+      status: "ARCHIVED",
+      publishAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+    },
+  });
+  console.log("  ✓ workflow sample notices: draft + scheduled + important + archived (নমুনা লেবেলসহ)");
+
   // Final counts
   const counts = {
     users: await db.user.count(),

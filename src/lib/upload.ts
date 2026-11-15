@@ -36,7 +36,16 @@ const ALLOWED_TYPES: Record<string, AllowedType> = {
 };
 
 export type UploadResult =
-  | { ok: true; url: string; mediaId: number; filename: string }
+  | {
+      ok: true;
+      url: string;
+      mediaId: number;
+      filename: string;
+      /** Extra metadata for §S11 notice attachments (media-record values). */
+      originalName: string;
+      mimeType: string;
+      size: number;
+    }
   | { ok: false; error: string };
 
 export async function saveUpload(file: File, folder: UploadFolder): Promise<UploadResult> {
@@ -79,5 +88,8 @@ export async function saveUpload(file: File, folder: UploadFolder): Promise<Uplo
     url: `/uploads/${folder}/${filename}`,
     mediaId: media.id,
     filename,
+    originalName: media.originalName,
+    mimeType: media.mimeType,
+    size: media.size,
   };
 }
