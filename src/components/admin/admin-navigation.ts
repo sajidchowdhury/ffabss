@@ -1,0 +1,97 @@
+/**
+ * Admin sidebar model — PROJECT_PLAN.md §5.1 (Bengali labels), filtered by
+ * §5.2 capabilities. Items for future sessions carry ready=false and render
+ * as "শীঘ্রৈ" (coming soon) placeholders that cannot be clicked.
+ */
+import {
+  BadgePlus,
+  CalendarClock,
+  FolderDown,
+  Globe2,
+  History,
+  LayoutDashboard,
+  ListTree,
+  Megaphone,
+  MessageSquareWarning,
+  Network,
+  ScrollText,
+  Settings2,
+  Tags,
+  UserCog,
+  UsersRound,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
+import type { Capability } from "@/lib/rbac";
+
+export type AdminNavItem = {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  capability: Capability;
+  ready: boolean;
+};
+
+export type AdminNavGroup = {
+  title: string;
+  items: AdminNavItem[];
+};
+
+export const ADMIN_NAV: AdminNavGroup[] = [
+  {
+    title: "ড্যাশবোর্ড",
+    items: [
+      { label: "সারসংক্ষেপ", href: "/admin", icon: LayoutDashboard, capability: "dashboard", ready: true },
+    ],
+  },
+  {
+    title: "ওয়েবসাইট ব্যবস্থাপনা",
+    items: [
+      { label: "হোমপেজ সেকশন", href: "/admin/homepage", icon: Globe2, capability: "homepage", ready: false },
+      { label: "সভাপতি ও সম্পাদকের বাণী", href: "/admin/homepage/messages", icon: BadgePlus, capability: "homepage", ready: false },
+      { label: "আমাদের সম্পর্কে", href: "/admin/about", icon: ScrollText, capability: "about", ready: false },
+      { label: "সেটিংস", href: "/admin/settings", icon: Settings2, capability: "settings", ready: false },
+    ],
+  },
+  {
+    title: "কমিটি ব্যবস্থাপনা",
+    items: [
+      { label: "বর্তমান কমিটি", href: "/admin/committee", icon: Network, capability: "committees", ready: false },
+      { label: "পূর্ববর্তী কমিটি", href: "/admin/committee/former", icon: History, capability: "committees", ready: false },
+      { label: "পদের তালিকা", href: "/admin/committee/positions", icon: ListTree, capability: "committees", ready: false },
+    ],
+  },
+  {
+    title: "সদস্য ব্যবস্থাপনা",
+    items: [
+      { label: "সকল সদস্য", href: "/admin/members", icon: UsersRound, capability: "members", ready: false },
+      { label: "নতুন সদস্য", href: "/admin/members/new", icon: UserCog, capability: "members", ready: false },
+      { label: "সদস্য ক্যাটাগরি", href: "/admin/members/categories", icon: Tags, capability: "members", ready: false },
+      { label: "ইমপোর্ট / এক্সপোর্ট", href: "/admin/members/import", icon: FolderDown, capability: "members", ready: false },
+    ],
+  },
+  {
+    title: "নোটিশ ব্যবস্থাপনা",
+    items: [
+      { label: "সকল নোটিশ", href: "/admin/notices", icon: Megaphone, capability: "notices", ready: false },
+      { label: "নতুন নোটিশ", href: "/admin/notices/new", icon: Wrench, capability: "notices", ready: false },
+      { label: "নোটিশ ক্যাটাগরি", href: "/admin/notices/categories", icon: Tags, capability: "notices", ready: false },
+    ],
+  },
+  {
+    title: "অভিযোগ ব্যবস্থাপনা",
+    items: [
+      { label: "সকল অভিযোগ", href: "/admin/complaints", icon: MessageSquareWarning, capability: "complaints", ready: false },
+      { label: "নতুন অভিযোগ", href: "/admin/complaints?status=NEW", icon: Wrench, capability: "complaints", ready: false },
+      { label: "সমাধান হয়েছে", href: "/admin/complaints?status=RESOLVED", icon: CalendarClock, capability: "complaints", ready: false },
+    ],
+  },
+  {
+    title: "সিস্টেম",
+    items: [
+      { label: "মিডিয়া লাইব্রেরি", href: "/admin/media", icon: FolderDown, capability: "media", ready: false },
+      { label: "ব্যবহারকারী ও ভূমিকা", href: "/admin/users", icon: UserCog, capability: "users", ready: true },
+      { label: "কার্যক্রম লগ", href: "/admin/logs", icon: ScrollText, capability: "logs", ready: true },
+    ],
+  },
+];

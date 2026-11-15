@@ -7,34 +7,14 @@ import { NextResponse } from "next/server";
 import { compare, hash } from "bcryptjs";
 import { db } from "@/lib/db";
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, signSession, verifySession, type SessionPayload } from "@/lib/jwt";
+import { CAPABILITIES, can, ROLES, type Capability, type Role } from "@/lib/rbac";
 
 export const BCRYPT_ROUNDS = 10;
 
-export const ROLES = ["SUPER_ADMIN", "ADMIN", "EDITOR", "COMMITTEE_MANAGER", "COMPLAINT_MANAGER"] as const;
-export type Role = (typeof ROLES)[number];
+export { ROLES, CAPABILITIES, can };
+export type { Role, Capability };
 
 export type SessionUser = SessionPayload;
-
-// §5.2 permission matrix — capability → allowed roles.
-export const CAPABILITIES = {
-  dashboard: ROLES,
-  homepage: ["SUPER_ADMIN", "ADMIN", "EDITOR"],
-  about: ["SUPER_ADMIN", "ADMIN", "EDITOR"],
-  notices: ["SUPER_ADMIN", "ADMIN", "EDITOR"],
-  committees: ["SUPER_ADMIN", "ADMIN", "COMMITTEE_MANAGER"],
-  members: ["SUPER_ADMIN", "ADMIN", "COMMITTEE_MANAGER"],
-  complaints: ["SUPER_ADMIN", "ADMIN", "COMPLAINT_MANAGER"],
-  media: ROLES,
-  settings: ["SUPER_ADMIN", "ADMIN"],
-  users: ["SUPER_ADMIN"],
-  logs: ["SUPER_ADMIN", "ADMIN"],
-} satisfies Record<string, readonly Role[]>;
-
-export type Capability = keyof typeof CAPABILITIES;
-
-export function can(role: Role | string, capability: Capability): boolean {
-  return (CAPABILITIES[capability] as readonly string[]).includes(role);
-}
 
 export async function hashPassword(plain: string): Promise<string> {
   return hash(plain, BCRYPT_ROUNDS);

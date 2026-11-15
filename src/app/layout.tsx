@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Hind_Siliguri, Noto_Serif_Bengali } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
+import { Providers } from "@/components/providers";
 import { SITE_DESCRIPTION, SITE_NAME_BN } from "@/lib/site-defaults";
 
 const hindSiliguri = Hind_Siliguri({
@@ -45,7 +46,9 @@ export default function RootLayout({
       <body
         className={`${hindSiliguri.variable} ${notoSerifBengali.variable} font-sans antialiased bg-background text-foreground`}
       >
-        {children}
+        <Providers>
+          {children}
+        </Providers>
         <Toaster />
       </body>
     </html>

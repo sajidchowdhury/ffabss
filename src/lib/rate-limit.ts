@@ -41,6 +41,11 @@ export const RATE_LIMITS = {
   upload: { limit: 20, windowMs: 60 * 60 * 1000 },
 } as const;
 
+/** Clear a bucket (used after a successful login so legit users are never locked out). */
+export function resetRateLimit(key: string): void {
+  buckets.delete(key);
+}
+
 // Opportunistic cleanup so idle keys do not accumulate forever.
 if (!globalThis.__fabssRateJanitor) {
   globalThis.__fabssRateJanitor = setInterval(

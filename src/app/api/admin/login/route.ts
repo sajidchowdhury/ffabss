@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { createSessionCookie, verifyPassword } from "@/lib/auth";
 import { loginSchema, firstZodError } from "@/lib/validation";
 import { getClientIp, logActivity } from "@/lib/activity";
-import { RATE_LIMITS, rateLimit } from "@/lib/rate-limit";
+import { RATE_LIMITS, rateLimit, resetRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -48,6 +48,7 @@ export async function POST(req: NextRequest) {
   }
 
   await createSessionCookie({ uid: user.id, role: user.role, name: user.name, email: user.email });
+  resetRateLimit(`login:${ip}`); // successful login clears failed attempts
   await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   await logActivity({
     userId: user.id,
