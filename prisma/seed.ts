@@ -272,25 +272,82 @@ async function main() {
   });
   console.log(`  ✓ super admin: ${adminEmail}`);
 
-  // 7. Sample members (clearly labeled নমুনা)
+  // 7. Sample members (clearly labeled নমুনা) — varied visibility flags so the
+  //    public profile page (§S10) demonstrates contact-gating out of the box.
   const mixedCat = await db.memberCategory.findUnique({ where: { nameBn: "মিশ্র ফল আড়ত" } });
   const mangoCat = await db.memberCategory.findUnique({ where: { nameBn: "আম আড়ত" } });
   const bananaCat = await db.memberCategory.findUnique({ where: { nameBn: "কলা আড়ত" } });
   const sampleMembersData = [
-    { memberCode: "FABSS-0001", name: "নমুনা সদস্য ১", businessName: "নমুনা আড়ত ১", categoryId: mangoCat?.id, isFeatured: true },
-    { memberCode: "FABSS-0002", name: "নমুনা সদস্য ২", businessName: "নমুনা আড়ত ২", categoryId: bananaCat?.id, isFeatured: true },
-    { memberCode: "FABSS-0003", name: "নমুনা সদস্য ৩", businessName: "নমুনা আড়ত ৩", categoryId: mixedCat?.id, isFeatured: false },
+    {
+      memberCode: "FABSS-0001",
+      name: "নমুনা সদস্য ১",
+      businessName: "নমুনা আড়ত ১",
+      categoryId: mangoCat?.id,
+      isFeatured: true,
+      phone: "+88017110000001",
+      whatsapp: "+88017110000001",
+      businessAddress: "নমুনা ফল আড়ত, প্রথম গলি, শাহবাগ, ঢাকা",
+      showPhone: true,
+      showWhatsapp: true,
+      showAddress: true,
+    },
+    {
+      memberCode: "FABSS-0002",
+      name: "নমুনা সদস্য ২",
+      businessName: "নমুনা আড়ত ২",
+      categoryId: bananaCat?.id,
+      isFeatured: true,
+      phone: "+88018110000002",
+      whatsapp: "+88018110000002",
+      businessAddress: "নমুনা কলা আড়ত, দ্বিতীয় গলি, শাহবাগ, ঢাকা",
+      showPhone: true,
+      showWhatsapp: false,
+      showAddress: true,
+    },
+    {
+      memberCode: "FABSS-0003",
+      name: "নমুনা সদস্য ৩",
+      businessName: "নমুনা আড়ত ৩",
+      categoryId: mixedCat?.id,
+      isFeatured: false,
+      phone: "+88019110000003",
+      whatsapp: "+88019110000003",
+      businessAddress: "নমুনা মিশ্র আড়ত, তৃতীয় গলি, শাহবাগ, ঢাকা",
+      showPhone: false,
+      showWhatsapp: false,
+      showAddress: false,
+    },
   ] as const;
   const sampleMembers = [];
   for (const m of sampleMembersData) {
     const row = await db.member.upsert({
       where: { memberCode: m.memberCode },
-      update: {},
-      create: {
-        ...m,
+      update: {
         businessType: "নমুনা (প্রশাসক কর্তৃক সম্পাদিত হবে)",
         description: "নমুনা প্রোফাইল — প্রকৃত সদস্যের তথ্য প্রশাসক কর্তৃক যোগ করা হবে।",
         status: "ACTIVE",
+        phone: m.phone,
+        whatsapp: m.whatsapp,
+        businessAddress: m.businessAddress,
+        showPhone: m.showPhone,
+        showWhatsapp: m.showWhatsapp,
+        showAddress: m.showAddress,
+      },
+      create: {
+        memberCode: m.memberCode,
+        name: m.name,
+        businessName: m.businessName,
+        categoryId: m.categoryId ?? 1,
+        isFeatured: m.isFeatured,
+        businessType: "নমুনা (প্রশাসক কর্তৃক সম্পাদিত হবে)",
+        description: "নমুনা প্রোফাইল — প্রকৃত সদস্যের তথ্য প্রশাসক কর্তৃক যোগ করা হবে।",
+        status: "ACTIVE",
+        phone: m.phone,
+        whatsapp: m.whatsapp,
+        businessAddress: m.businessAddress,
+        showPhone: m.showPhone,
+        showWhatsapp: m.showWhatsapp,
+        showAddress: m.showAddress,
       },
     });
     sampleMembers.push(row);
