@@ -17,6 +17,7 @@ import {
   type NoticePreviewData,
 } from "@/lib/homepage";
 import { getSettings } from "@/lib/settings";
+import { buildPageMetadata, SITE_URL } from "@/lib/seo";
 import { HeroSection } from "@/components/home/hero-section";
 import { OverviewSection } from "@/components/home/overview-section";
 import { StatsSection } from "@/components/home/stats-section";
@@ -29,6 +30,10 @@ import { CtaSection } from "@/components/home/cta-section";
 
 // Section control must take effect the moment an admin saves.
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  return buildPageMetadata({ path: "/" });
+}
 
 function cfgNum(config: Record<string, unknown>, key: string, fallback: number): number {
   const value = config[key];
@@ -56,8 +61,33 @@ export default async function HomePage() {
       : Promise.resolve([] as NoticePreviewData[]),
   ]);
 
+  // JSON-LD Organization (§10) — cooperative/NGO identity for search engines.
+  const orgName = settings.site_name_bn?.trim() || "ফল আড়তদার ব্যবসায়ী সমবায় সমিতি";
+  const orgJsonLd: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": ["NGO", "Organization"],
+    name: orgName,
+    alternateName: settings.short_name?.trim() || "FABSS",
+    url: `${SITE_URL}/`,
+    logo: `${SITE_URL}${settings.logo_path?.trim() || "/images/logo.jpg"}`,
+    description:
+      settings.seo_description?.trim() ||
+      settings.tagline_bn?.trim() ||
+      "ফল ব্যবসায়ীদের অধিকার, মর্যাদা ও পারস্পরিক সহযোগিতা নিশ্চিত করতে আমরা একসঙ্গে কাজ করছি।",
+  };
+  if (settings.established_year?.trim()) orgJsonLd.foundingDate = settings.established_year.trim();
+  if (settings.address_bn?.trim()) orgJsonLd.address = { "@type": "PostalAddress", streetAddress: settings.address_bn.trim(), addressCountry: "BD" };
+  if (settings.phone?.trim()) orgJsonLd.telephone = settings.phone.trim();
+  if (settings.email?.trim()) orgJsonLd.email = settings.email.trim();
+  const sameAs = [settings.facebook_url?.trim(), settings.youtube_url?.trim()].filter(Boolean);
+  if (sameAs.length > 0) orgJsonLd.sameAs = sameAs;
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd).replace(/</g, "\\u003c") }}
+      />
       {sections.map((current) => {
         switch (current.key) {
           case "hero":

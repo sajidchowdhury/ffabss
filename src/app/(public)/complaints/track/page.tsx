@@ -4,17 +4,22 @@
  * reveals status timelines; the page itself requires BOTH tracking ID and
  * the submitter's mobile.
  */
-import type { Metadata } from "next";
 import { ComplaintTrack } from "@/components/site/complaint-track";
 import { PageHero } from "@/components/site/page-hero";
 import { Reveal } from "@/components/site/reveal";
 import { KeyRound } from "lucide-react";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "অভিযোগ ট্র্যাকিং | অভিযোগ ও সহযোগিতা",
-  description: "ট্র্যাকিং আইডি ও মোবাইল নম্বর দিয়ে আপনার অভিযোগের সর্বশেষ অবস্থা দেখুন।",
-  robots: { index: false, follow: false },
-};
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  return buildPageMetadata({
+    path: "/complaints/track",
+    title: "অভিযোগ ট্র্যাকিং",
+    description: "ট্র্যাকিং আইডি ও মোবাইল নম্বর দিয়ে আপনার অভিযোগের সর্বশেষ অবস্থা দেখুন।",
+    robots: { index: false, follow: false },
+  });
+}
 
 export default function ComplaintTrackPage() {
   return (

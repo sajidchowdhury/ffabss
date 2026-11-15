@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Megaphone, Search, SearchX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/site/empty-state";
@@ -14,12 +13,16 @@ import {
   PUBLIC_NOTICE_PAGE_SIZE,
 } from "@/lib/notices-public";
 import { cn } from "@/lib/utils";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "নোটিশ বোর্ড",
-  description:
-    "ফল আড়তদার ব্যবসায়ী সমবায় সমিতির সকল বিজ্ঞপ্তি ও ঘোষণা — সভা, সিদ্ধান্ত, সদস্য সংক্রান্ত নির্দেশনা ও গুরুত্বপূর্ণ তথ্য।",
-};
+export async function generateMetadata() {
+  return buildPageMetadata({
+    path: "/notices",
+    title: "নোটিশ বোর্ড",
+    description:
+      "ফল আড়তদার ব্যবসায়ী সমবায় সমিতির সকল বিজ্ঞপ্তি ও ঘোষণা — সভা, সিদ্ধান্ত, সদস্য সংক্রান্ত নির্দেশনা ও গুরুত্বপূর্ণ তথ্য।",
+  });
+}
 
 export const dynamic = "force-dynamic";
 

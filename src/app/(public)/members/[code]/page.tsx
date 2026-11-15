@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,6 +5,7 @@ import { ArrowRight, BadgeCheck, MapPin, MessageCircle, Phone, Store, Tag } from
 import { PageHero } from "@/components/site/page-hero";
 import { Reveal } from "@/components/site/reveal";
 import { getPublicMemberByCode, waMeHref } from "@/lib/members-public";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -13,9 +13,9 @@ const FALLBACK_PHOTO = "/images/placeholder-avatar.png";
 
 type PageProps = { params: Promise<{ code: string }> };
 
-// ─── SEO metadata per member (§S10 task 3) ─────────────────────────────────
+// ─── SEO metadata per member (§S10 task 3, §S13 canonical + OG) ────────────
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps) {
   const { code } = await params;
   const member = await getPublicMemberByCode(decodeURIComponent(code));
 
@@ -26,28 +26,24 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
+  const canonicalPath = `/members/${encodeURIComponent(member.memberCode)}`;
   const descriptionParts = [
     member.businessName ? `প্রতিষ্ঠান: ${member.businessName}` : null,
     member.businessType ? `ব্যবসার ধরন: ${member.businessType}` : null,
     member.description?.slice(0, 140) ?? null,
   ].filter(Boolean);
 
-  return {
+  const description =
+    descriptionParts.length > 0
+      ? `${member.name} (${member.memberCode}) — ${descriptionParts.join(" • ")}`
+      : `${member.name} (${member.memberCode}) — ফল আড়তদার ব্যবসায়ী সমবায় সমিতির সম্মানিত সদস্য।`;
+
+  return buildPageMetadata({
+    path: canonicalPath,
     title: `${member.name} — সদস্য প্রোফাইল`,
-    description:
-      descriptionParts.length > 0
-        ? `${member.name} (${member.memberCode}) — ${descriptionParts.join(" • ")}`
-        : `${member.name} (${member.memberCode}) — ফল আড়তদার ব্যবসায়ী সমবায় সমিতির সম্মানিত সদস্য।`,
-    openGraph: {
-      title: `${member.name} — সদস্য প্রোফাইল`,
-      description:
-        descriptionParts.length > 0
-          ? descriptionParts.join(" • ")
-          : "ফল আড়তদার ব্যবসায়ী সমবায় সমিতির সম্মানিত সদস্য।",
-      locale: "bn_BD",
-      images: member.photoPath ? [{ url: member.photoPath }] : undefined,
-    },
-  };
+    description,
+    image: member.photoPath,
+  });
 }
 
 // ─── JSON-LD structured data (§S10 task 2) ─────────────────────────────────

@@ -4,20 +4,23 @@
  * prominent tracking ID with copy button. Identity data is stored privately
  * and never publicly listable (§6.2/§9).
  */
-import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { ComplaintForm } from "@/components/site/complaint-form";
 import { PageHero } from "@/components/site/page-hero";
 import { Reveal } from "@/components/site/reveal";
 import { Clock, FileCheck2, Hash, ListChecks, ShieldCheck } from "lucide-react";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "অভিযোগ ও সহযোগিতা",
-  description:
-    "ফল আড়তদার ব্যবসায়ী সমবায় সমিতিতে অভিযোগ জানান — গোপনীয়তা নিশ্চিত করে ট্র্যাকিং আইডিসহ স্বচ্ছ সমাধান প্রক্রিয়া।",
-};
+export async function generateMetadata() {
+  return buildPageMetadata({
+    path: "/complaints",
+    title: "অভিযোগ ও সহযোগিতা",
+    description:
+      "ফল আড়তদার ব্যবসায়ী সমবায় সমিতিতে অভিযোগ জানান — গোপনীয়তা নিশ্চিত করে ট্র্যাকিং আইডিসহ স্বচ্ছ সমাধান প্রক্রিয়া।",
+  });
+}
 
 const TRUST_POINTS = [
   {

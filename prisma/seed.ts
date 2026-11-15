@@ -318,11 +318,15 @@ async function main() {
       showAddress: false,
     },
   ] as const;
+  // S13 imagery pass — fictional placeholder portraits (generated, not real people).
+  const samplePhotoPaths = ["/images/samples/member-1.jpg", "/images/samples/member-2.jpg", "/images/samples/member-3.jpg"] as const;
   const sampleMembers = [];
-  for (const m of sampleMembersData) {
+  for (const [idx, m] of sampleMembersData.entries()) {
+    const photoPath = samplePhotoPaths[idx];
     const row = await db.member.upsert({
       where: { memberCode: m.memberCode },
       update: {
+        photoPath,
         businessType: "নমুনা (প্রশাসক কর্তৃক সম্পাদিত হবে)",
         description: "নমুনা প্রোফাইল — প্রকৃত সদস্যের তথ্য প্রশাসক কর্তৃক যোগ করা হবে।",
         status: "ACTIVE",
@@ -339,6 +343,7 @@ async function main() {
         businessName: m.businessName,
         categoryId: m.categoryId ?? 1,
         isFeatured: m.isFeatured,
+        photoPath,
         businessType: "নমুনা (প্রশাসক কর্তৃক সম্পাদিত হবে)",
         description: "নমুনা প্রোফাইল — প্রকৃত সদস্যের তথ্য প্রশাসক কর্তৃক যোগ করা হবে।",
         status: "ACTIVE",
@@ -369,8 +374,14 @@ async function main() {
     });
   }
   const positions = await db.committeePosition.findMany({ orderBy: { sortOrder: "asc" } });
+  // S13 imagery — committee rows 4-7 get fictional portraits; rows 1-3 reuse
+  // the linked sample-member photos. Remaining rows keep the dignified
+  // initials fallback (no invented images beyond the labeled sample set).
+  const committeePhotoFor = (i: number, linkedMember: { photoPath: string | null } | null): string | null =>
+    linkedMember?.photoPath ?? (i >= 3 && i <= 6 ? `/images/samples/committee-${i + 1}.jpg` : null);
   for (const [i, position] of positions.entries()) {
     const linkedMember = i < 3 ? sampleMembers[i] : null;
+    const photoPath = committeePhotoFor(i, linkedMember);
     const existing = await db.committeeMember.findFirst({
       where: { committeeId: committee.id, positionId: position.id },
     });
@@ -381,12 +392,16 @@ async function main() {
           positionId: position.id,
           memberId: linkedMember?.id ?? null,
           name: linkedMember ? linkedMember.name : `নমুনা কমিটি সদস্য ${i + 1}`,
+          photoPath,
           bio: linkedMember ? "নমুনা প্রোফাইল" : "নমুনা প্রোফাইল — প্রকৃত তথ্য প্রশাসক কর্তৃক যোগ করা হবে।",
           showProfile: true,
           showPhone: false,
           sortOrder: i + 1,
         },
       });
+    } else if (!existing.photoPath && photoPath) {
+      // Heal pass: rows created before the S13 imagery pass get portraits.
+      await db.committeeMember.update({ where: { id: existing.id }, data: { photoPath } });
     }
   }
   console.log(`  ✓ sample committee "${committeeName}" with ${positions.length} rows`);

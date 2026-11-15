@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Search, SearchX, UsersRound } from "lucide-react";
 import { EmptyState } from "@/components/site/empty-state";
 import { ListPagination } from "@/components/site/list-pagination";
@@ -14,12 +13,16 @@ import {
   PUBLIC_MEMBER_PAGE_SIZE,
 } from "@/lib/members-public";
 import { cn } from "@/lib/utils";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "সদস্য পরিচিতি",
-  description:
-    "ফল আড়তদার ব্যবসায়ী সমবায় সমিতির সকল সদস্য ও তাঁদের ব্যবসাপ্রতিষ্ঠানের তালিকা — নাম, ব্যবসা অথবা সদস্য নম্বর দিয়ে খুঁজুন, ক্যাটাগরি অনুযায়ী দেখুন।",
-};
+export async function generateMetadata() {
+  return buildPageMetadata({
+    path: "/members",
+    title: "সদস্য পরিচিতি",
+    description:
+      "ফল আড়তদার ব্যবসায়ী সমবায় সমিতির সকল সদস্য ও তাঁদের ব্যবসাপ্রতিষ্ঠানের তালিকা — নাম, ব্যবসা অথবা সদস্য নম্বর দিয়ে খুঁজুন, ক্যাটাগরি অনুযায়ী দেখুন।",
+  });
+}
 
 export const dynamic = "force-dynamic";
 

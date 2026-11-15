@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, CalendarDays, Download, Eye, FileText, Image as ImageIcon, Pin, Star } from "lucide-react";
@@ -9,6 +8,7 @@ import { PageHero } from "@/components/site/page-hero";
 import { Reveal } from "@/components/site/reveal";
 import { formatBnDateTime, toBn } from "@/lib/bangla";
 import { getPublicNoticeBySlug, getRelatedNotices } from "@/lib/notices-public";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ type PageProps = { params: Promise<{ slug: string }> };
 
 // ─── SEO metadata per notice (§S11-b) ──────────────────────────────────────
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps) {
   const { slug } = await params;
   const notice = await getPublicNoticeBySlug(decodeURIComponent(slug));
 
@@ -32,16 +32,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     notice.content.replace(/[#*_>\-\n]/g, " ").replace(/\s+/g, " ").trim().slice(0, 160) ||
     "ফল আড়তদার ব্যবসায়ী সমবায় সমিতির বিজ্ঞপ্তি।";
 
-  return {
+  return buildPageMetadata({
+    path: `/notices/${encodeURIComponent(notice.slug)}`,
     title: notice.titleBn,
     description,
-    openGraph: {
-      title: notice.titleBn,
-      description,
-      locale: "bn_BD",
-      type: "article",
-    },
-  };
+    type: "article",
+    publishedTime: notice.date.toISOString(),
+  });
 }
 
 // ─── JSON-LD Article (§S11-b) ──────────────────────────────────────────────

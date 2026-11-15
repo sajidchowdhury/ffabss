@@ -4,11 +4,10 @@
  * markdown typography and an optional PDF download (গঠনতন্ত্র). Unpublished
  * or missing content never renders — no placeholder text leaks publicly.
  */
-import type { Metadata } from "next";
 import Image from "next/image";
 import { Construction, FileDown } from "lucide-react";
 import { db } from "@/lib/db";
-import { getPublicSiteConfig } from "@/lib/settings";
+import { buildPageMetadata } from "@/lib/seo";
 import { toBn } from "@/lib/bangla";
 import { EmptyState } from "@/components/site/empty-state";
 import { PageHero } from "@/components/site/page-hero";
@@ -20,12 +19,13 @@ import { Button } from "@/components/ui/button";
 // for consistency with the rest of the public site.
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const cfg = await getPublicSiteConfig();
-  return {
+export async function generateMetadata() {
+  return buildPageMetadata({
+    path: "/about",
     title: "আমাদের সম্পর্কে",
-    description: cfg.seoDescription,
-  };
+    description:
+      "ফল আড়তদার ব্যবসায়ী সমবায় সমিতির পরিচিতি, লক্ষ্য ও উদ্দেশ্য, গঠনতন্ত্র এবং সংগঠনের ইতিহাস — একসঙ্গে ঐক্য ও মর্যাদা নিয়ে এগিয়ে চলার গল্প।",
+  });
 }
 
 export default async function AboutPage() {

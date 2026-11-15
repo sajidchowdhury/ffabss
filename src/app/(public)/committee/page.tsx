@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Network, UsersRound } from "lucide-react";
 import { EmptyState } from "@/components/site/empty-state";
 import { PageHero } from "@/components/site/page-hero";
@@ -8,12 +7,16 @@ import { CommitteeMemberCard, SpotlightMemberCard, type CommitteeCardMember } fr
 import { FormerCommitteeArchive } from "@/components/site/former-committee-archive";
 import { findLeaders, getCurrentCommittee, getFormerCommittees, type PublicCommittee, type PublicCommitteeMember } from "@/lib/committee";
 import { toBn } from "@/lib/bangla";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "কার্যনির্বাহী কমিটি",
-  description:
-    "ফল আড়তদার ব্যবসায়ী সমবায় সমিতির বর্তমান ও পূর্ববর্তী কার্যনির্বাহী কমিটির সদস্যবৃন্দ — নেতৃত্ব, পদ ও মেয়াদের পূর্ণ তালিকা।",
-};
+export async function generateMetadata() {
+  return buildPageMetadata({
+    path: "/committee",
+    title: "কার্যনির্বাহী কমিটি",
+    description:
+      "ফল আড়তদার ব্যবসায়ী সমবায় সমিতির বর্তমান ও পূর্ববর্তী কার্যনির্বাহী কমিটির সদস্যবৃন্দ — নেতৃত্ব, পদ ও মেয়াদের পূর্ণ তালিকা।",
+  });
+}
 
 export const dynamic = "force-dynamic";
 
