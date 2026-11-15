@@ -25,6 +25,7 @@ import {
   Plus,
   RotateCcw,
   Settings2,
+  Sparkles,
   Trash2,
   Users,
 } from "lucide-react";
@@ -87,15 +88,7 @@ const SECTION_ICONS: Record<string, typeof Images> = {
   committee_preview: Network,
   featured_members: Users,
   notices_preview: Megaphone,
-};
-
-/** Sections whose public rendering arrives in Session S6. */
-const FUTURE_CONTENT_NOTE: Record<string, string> = {
-  president_message: "বাণীর ছবি ও লেখা \"সভাপতি ও সম্পাদকের বাণী\" পাতা থেকে যুক্ত হবে (পরবর্তী ধাপে কার্যকর)।",
-  gs_message: "বাণীর ছবি ও লেখা \"সভাপতি ও সম্পাদকের বাণী\" পাতা থেকে যুক্ত হবে (পরবর্তী ধাপে কার্যকর)।",
-  committee_preview: "কমিটি মডিউল চালু হলে বর্তমান কমিটির সদস্যরা স্বয়ংক্রিয়ভাবে এখানে দেখা যাবেন।",
-  featured_members: "সদস্য মডিউল চালু হলে চিহ্নিত সদস্যরা স্বয়ংক্রিয়ভাবে এখানে দেখা যাবেন।",
-  notices_preview: "নোটিশ বোর্ড চালু হলে সর্বশেষ প্রকাশিত নোটিশগুলো স্বয়ংক্রিয়ভাবে এখানে দেখা যাবে।",
+  cta: Sparkles,
 };
 
 export function HomepageView() {
@@ -497,17 +490,8 @@ function SectionEditor({
   onField: (field: string, value: unknown) => void;
   onUploadImage: (file: File) => void;
 }) {
-  const futureNote = FUTURE_CONTENT_NOTE[sectionKey];
-
   return (
     <div className="space-y-4">
-      {futureNote && (
-        <div className="flex items-start gap-2 rounded-lg border border-gold/40 bg-gold/10 p-3 text-sm text-foreground/80">
-          <Info className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden />
-          <p>{futureNote}</p>
-        </div>
-      )}
-
       {sectionKey === "hero" && <HeroEditor config={config} uploadingImage={uploadingImage} onField={onField} onUploadImage={onUploadImage} />}
       {sectionKey === "overview" && <OverviewEditor config={config} onField={onField} />}
       {sectionKey === "stats" && <StatsEditor config={config} onField={onField} />}
@@ -518,6 +502,7 @@ function SectionEditor({
       {(sectionKey === "committee_preview" || sectionKey === "featured_members" || sectionKey === "notices_preview") && (
         <PreviewEditor config={config} onField={onField} />
       )}
+      {sectionKey === "cta" && <CtaEditor config={config} onField={onField} />}
     </div>
   );
 }
@@ -759,6 +744,69 @@ function PreviewEditor({ config, onField }: { config: Config; onField: (field: s
       <div className="space-y-1.5">
         <Label htmlFor="preview-viewall-href">&quot;সব দেখুন&quot; লিংক (যেমন: /members)</Label>
         <Input id="preview-viewall-href" dir="ltr" value={cfgStr(config, "viewAllHref")} onChange={(e) => onField("viewAllHref", e.target.value)} className="bg-white" />
+      </div>
+    </div>
+  );
+}
+
+function CtaEditor({ config, onField }: { config: Config; onField: (field: string, value: unknown) => void }) {
+  const primary = cfgObj(config, "primaryCta");
+  const secondary = cfgObj(config, "secondaryCta");
+  return (
+    <div className="grid gap-5 md:grid-cols-2">
+      <div className="space-y-1.5 md:col-span-2">
+        <Label htmlFor="cta-heading">শিরোনাম</Label>
+        <Input id="cta-heading" value={cfgStr(config, "heading")} onChange={(e) => onField("heading", e.target.value)} className="bg-white" />
+      </div>
+      <div className="space-y-1.5 md:col-span-2">
+        <Label htmlFor="cta-text">লেখা</Label>
+        <Textarea id="cta-text" rows={3} value={cfgStr(config, "text")} onChange={(e) => onField("text", e.target.value)} className="bg-white" />
+      </div>
+
+      <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-3">
+        <p className="text-sm font-medium">প্রধান বাটন</p>
+        <div className="space-y-1.5">
+          <Label htmlFor="cta-primary-label">লেখা</Label>
+          <Input
+            id="cta-primary-label"
+            value={cfgStr(primary, "label")}
+            onChange={(e) => onField("primaryCta", { ...primary, label: e.target.value })}
+            className="bg-white"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="cta-primary-href">লিংক (যেমন: /notices)</Label>
+          <Input
+            id="cta-primary-href"
+            dir="ltr"
+            value={cfgStr(primary, "href")}
+            onChange={(e) => onField("primaryCta", { ...primary, href: e.target.value })}
+            className="bg-white"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-3">
+        <p className="text-sm font-medium">দ্বিতীয় বাটন</p>
+        <div className="space-y-1.5">
+          <Label htmlFor="cta-secondary-label">লেখা</Label>
+          <Input
+            id="cta-secondary-label"
+            value={cfgStr(secondary, "label")}
+            onChange={(e) => onField("secondaryCta", { ...secondary, label: e.target.value })}
+            className="bg-white"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="cta-secondary-href">লিংক (যেমন: /committee)</Label>
+          <Input
+            id="cta-secondary-href"
+            dir="ltr"
+            value={cfgStr(secondary, "href")}
+            onChange={(e) => onField("secondaryCta", { ...secondary, href: e.target.value })}
+            className="bg-white"
+          />
+        </div>
       </div>
     </div>
   );

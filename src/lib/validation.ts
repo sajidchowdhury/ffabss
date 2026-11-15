@@ -155,6 +155,7 @@ export const HOMEPAGE_SECTION_KEYS = [
   "committee_preview",
   "featured_members",
   "notices_preview",
+  "cta",
 ] as const;
 export type HomepageSectionKey = (typeof HOMEPAGE_SECTION_KEYS)[number];
 
@@ -224,6 +225,12 @@ export const SECTION_CONFIG_SCHEMAS: Record<HomepageSectionKey, z.ZodType> = {
   committee_preview: previewConfig,
   featured_members: previewConfig,
   notices_preview: previewConfig,
+  cta: z.object({
+    heading: z.string().trim().min(1, "শিরোনাম দিন।").max(150, "শিরোনাম খুব লম্বা।"),
+    text: z.string().trim().max(400, "লেখা খুব লম্বা।"),
+    primaryCta: heroCta,
+    secondaryCta: heroCta,
+  }),
 };
 
 /** PATCH body for one homepage section: visibility toggle and/or new config. */
@@ -239,3 +246,23 @@ export const homepageReorderSchema = z.object({
     .min(1, "সেকশনের ক্রম পাঠাতে হবে।")
     .max(32),
 });
+
+// ─── Leader messages — president & general secretary (§S6) ─────────────
+
+export const LEADER_POSITIONS = ["PRESIDENT", "GENERAL_SECRETARY"] as const;
+export type LeaderPosition = (typeof LEADER_POSITIONS)[number];
+
+export const LEADER_POSITION_LABELS_BN: Record<LeaderPosition, string> = {
+  PRESIDENT: "সভাপতির বাণী",
+  GENERAL_SECRETARY: "সাধারণ সম্পাদকের বাণী",
+};
+
+export const leaderMessageSaveSchema = z.object({
+  position: z.enum(LEADER_POSITIONS, { message: "পদের ধরন নির্বাচন করুন।" }),
+  name: z.string().trim().min(2, "বাণীদাতার নাম কমপক্ষে ২ অক্ষর হতে হবে।").max(100, "নাম খুব লম্বা।"),
+  photoPath: optionalImagePath,
+  shortMessage: z.string().trim().max(400, "সংক্ষিপ্ত বাণী খুব লম্বা (সর্বোচ্চ ৪০০ অক্ষর)।"),
+  fullMessage: z.string().trim().min(10, "পূর্ণ বাণী কমপক্ষে ১০ অক্ষর হতে হবে।").max(4000, "পূর্ণ বাণী খুব লম্বা।"),
+  isActive: z.boolean(),
+});
+export type LeaderMessageSaveInput = z.infer<typeof leaderMessageSaveSchema>;

@@ -174,6 +174,18 @@ const HOMEPAGE_SECTIONS = [
     sortOrder: 9,
     config: { heading: "সাম্প্রতিক নোটিশ", limit: 3, viewAllHref: "/notices", viewAllLabel: "সব নোটিশ দেখুন" },
   },
+  {
+    key: "cta",
+    titleBn: "শেষ আহ্বান (CTA)",
+    isEnabled: true,
+    sortOrder: 10,
+    config: {
+      heading: "সমিতির ঘোষণা ও কার্যক্রমে সবার আগে থাকুন",
+      text: "নোটিশ বোর্ডে সমিতির সব বিজ্ঞপ্তি প্রকাশ করা হয় — সভা, নির্বাচন ও জরুরি ঘোষণা সবকিছু এক জায়গায়।",
+      primaryCta: { label: "নোটিশ বোর্ড দেখুন", href: "/notices" },
+      secondaryCta: { label: "কার্যনির্বাহী কমিটি", href: "/committee" },
+    },
+  },
 ];
 
 // ─── About sections (placeholder content, unpublished) ─────────────────────

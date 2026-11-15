@@ -77,3 +77,105 @@ export function resolveStatValue(
   }
   return null;
 }
+
+// ─── Preview data (§S6) ─────────────────────────────────────────────────────
+
+export type LeaderMessageData = {
+  position: string;
+  name: string;
+  photoPath: string | null;
+  shortMessage: string;
+  fullMessage: string;
+};
+
+/** Active message for one leader position (PRESIDENT | GENERAL_SECRETARY). */
+export async function getActiveLeaderMessage(position: string): Promise<LeaderMessageData | null> {
+  const row = await db.leaderMessage.findFirst({
+    where: { position, isActive: true },
+    orderBy: { updatedAt: "desc" },
+  });
+  if (!row) return null;
+  return {
+    position: row.position,
+    name: row.name,
+    photoPath: row.photoPath,
+    shortMessage: row.shortMessage,
+    fullMessage: row.fullMessage,
+  };
+}
+
+export type CommitteePreviewData = {
+  committeeName: string;
+  members: { id: number; name: string; photoPath: string | null; businessName: string | null; positionBn: string }[];
+};
+
+/** Top committee members of the current committee, ordered by position rank. */
+export async function getCommitteePreview(limit: number): Promise<CommitteePreviewData | null> {
+  const committee = await db.committee.findFirst({
+    where: { isCurrent: true },
+    orderBy: { sortOrder: "asc" },
+  });
+  if (!committee) return null;
+
+  const members = await db.committeeMember.findMany({
+    where: { committeeId: committee.id, showProfile: true },
+    include: { position: { select: { titleBn: true, sortOrder: true } } },
+    orderBy: [{ position: { sortOrder: "asc" } }, { sortOrder: "asc" }],
+    take: limit,
+  });
+  if (members.length === 0) return null;
+
+  return {
+    committeeName: committee.nameBn,
+    members: members.map((m) => ({
+      id: m.id,
+      name: m.name,
+      photoPath: m.photoPath,
+      businessName: m.businessName,
+      positionBn: m.position.titleBn,
+    })),
+  };
+}
+
+export type FeaturedMemberData = {
+  memberCode: string;
+  name: string;
+  businessName: string | null;
+  photoPath: string | null;
+};
+
+/** Featured + active members for the homepage row. */
+export async function getFeaturedMembers(limit: number): Promise<FeaturedMemberData[]> {
+  const members = await db.member.findMany({
+    where: { isFeatured: true, status: "ACTIVE" },
+    orderBy: { memberCode: "asc" },
+    take: limit,
+    select: { memberCode: true, name: true, businessName: true, photoPath: true },
+  });
+  return members;
+}
+
+export type NoticePreviewData = {
+  slug: string;
+  titleBn: string;
+  excerpt: string | null;
+  isPinned: boolean;
+  date: Date | null;
+};
+
+/** Latest published notices for the homepage preview. */
+export async function getLatestNotices(limit: number): Promise<NoticePreviewData[]> {
+  const notices = await db.notice.findMany({
+    where: { status: "PUBLISHED", publishAt: { lte: new Date() } },
+    orderBy: [{ isPinned: "desc" }, { publishAt: "desc" }],
+    take: limit,
+    select: { slug: true, titleBn: true, excerpt: true, isPinned: true, publishAt: true, createdAt: true },
+  });
+  return notices.map((n) => ({
+    slug: n.slug,
+    titleBn: n.titleBn,
+    excerpt: n.excerpt,
+    isPinned: n.isPinned,
+    date: n.publishAt ?? n.createdAt,
+  }));
+}
