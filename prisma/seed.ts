@@ -334,6 +334,36 @@ async function main() {
   }
   console.log(`  ✓ sample committee "${committeeName}" with ${positions.length} rows`);
 
+  // 8b. Sample former committee (archive demo, clearly labeled নমুনা) —
+  // demonstrates the §S8 history archive; never fabricated real people.
+  const formerName = "নমুনা পূর্ববর্তী কমিটি (২০২৩–২০২৪)";
+  let formerCommittee = await db.committee.findFirst({ where: { nameBn: formerName } });
+  if (!formerCommittee) {
+    formerCommittee = await db.committee.create({
+      data: {
+        nameBn: formerName,
+        tenureStart: new Date("2023-01-01"),
+        tenureEnd: new Date("2024-12-31"),
+        isCurrent: false,
+        sortOrder: 2,
+      },
+    });
+    for (const [i, position] of positions.slice(0, 4).entries()) {
+      await db.committeeMember.create({
+        data: {
+          committeeId: formerCommittee.id,
+          positionId: position.id,
+          name: `নমুনা পূর্ববর্তী সদস্য ${i + 1}`,
+          bio: "নমুনা প্রোফাইল — প্রকৃত তথ্য প্রশাসক কর্তৃক যোগ করা হবে।",
+          showProfile: true,
+          showPhone: false,
+          sortOrder: i + 1,
+        },
+      });
+    }
+    console.log(`  ✓ sample former committee "${formerName}" with 4 rows`);
+  }
+
   // 9. Sample notices (2, published, clearly sample)
   const meetingCat = await db.noticeCategory.findUnique({ where: { nameBn: "সভা ও সমাবেশ" } });
   const memberCat = await db.noticeCategory.findUnique({ where: { nameBn: "সদস্য সংক্রান্ত" } });

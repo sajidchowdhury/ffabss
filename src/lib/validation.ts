@@ -316,3 +316,113 @@ export const aboutReorderSchema = z.object({
     .min(1, "সেকশনের ক্রম পাঠাতে হবে।")
     .max(32),
 });
+
+// ─── Executive committee (§S8) ──────────────────────────────────────────────
+
+const optionalDate = z
+  .string()
+  .trim()
+  .max(10, "তারিখ সঠিক নয়।")
+  .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "তারিখের বিন্যাস সঠিক হতে হবে (YYYY-MM-DD)।");
+
+const committeeNameField = z
+  .string()
+  .trim()
+  .min(2, "কমিটির নাম কমপক্ষে ২ অক্ষর হতে হবে।")
+  .max(150, "কমিটির নাম খুব লম্বা।");
+
+/** POST /api/admin/committees — create a committee. */
+export const committeeCreateSchema = z
+  .object({
+    nameBn: committeeNameField,
+    tenureStart: optionalDate,
+    tenureEnd: optionalDate,
+    isCurrent: z.boolean().default(false),
+  })
+  .refine(
+    (d) => !d.tenureStart || !d.tenureEnd || d.tenureEnd >= d.tenureStart,
+    { message: "মেয়াদের শেষ তারিখ শুরুর তারিখের আগে হতে পারে না।" },
+  );
+export type CommitteeCreateInput = z.infer<typeof committeeCreateSchema>;
+
+/** PATCH /api/admin/committees/[id] — partial update (at least one field). */
+export const committeePatchSchema = z
+  .object({
+    nameBn: committeeNameField.optional(),
+    tenureStart: optionalDate.optional(),
+    tenureEnd: optionalDate.optional(),
+    isCurrent: z.boolean().optional(),
+  })
+  .refine((d) => Object.keys(d).length > 0, { message: "সংরক্ষণের জন্য কিছু দেওয়া হয়নি।" });
+export type CommitteePatchInput = z.infer<typeof committeePatchSchema>;
+
+/** Reorder body — the complete list of committee ids in their new order. */
+export const committeeReorderSchema = z.object({
+  order: z.array(z.number().int().positive(), { message: "কমিটির আইডি তালিকা সঠিক নয়।" }).min(1, "ক্রম পাঠাতে হবে।").max(64),
+});
+
+const memberNameField = z
+  .string()
+  .trim()
+  .min(2, "সদস্যের নাম কমপক্ষে ২ অক্ষর হতে হবে।")
+  .max(120, "সদস্যের নাম খুব লম্বা।");
+
+const memberBase = {
+  positionId: z.coerce.number({ message: "পদ নির্বাচন করুন।" }).int("পদ নির্বাচন করুন।").positive("পদ নির্বাচন করুন।"),
+  name: memberNameField,
+  photoPath: optionalImagePath,
+  businessName: z.string().trim().max(150, "প্রতিষ্ঠানের নাম খুব লম্বা।"),
+  bio: z.string().trim().max(2000, "সংক্ষিপ্ত পরিচিতি খুব লম্বা (সর্বোচ্চ ২,০০০ অক্ষর)।"),
+  phone: optionalPhone,
+  showPhone: z.boolean().default(false),
+  showProfile: z.boolean().default(true),
+  memberId: z
+    .union([z.coerce.number().int().positive("সদস্য আইডি সঠিক নয়।"), z.literal(""), z.null()])
+    .optional(),
+};
+
+/** POST — add a member to a committee. */
+export const committeeMemberCreateSchema = z.object(memberBase);
+export type CommitteeMemberCreateInput = z.infer<typeof committeeMemberCreateSchema>;
+
+/** PATCH /api/admin/committee-members/[id] — partial update (at least one field). */
+export const committeeMemberPatchSchema = z
+  .object({
+    positionId: memberBase.positionId.optional(),
+    name: memberNameField.optional(),
+    photoPath: optionalImagePath.nullable().optional(),
+    businessName: memberBase.businessName.optional(),
+    bio: memberBase.bio.optional(),
+    phone: optionalPhone.optional(),
+    showPhone: z.boolean().optional(),
+    showProfile: z.boolean().optional(),
+    memberId: memberBase.memberId,
+  })
+  .refine((d) => Object.keys(d).length > 0, { message: "সংরক্ষণের জন্য কিছু দেওয়া হয়নি।" });
+export type CommitteeMemberPatchInput = z.infer<typeof committeeMemberPatchSchema>;
+
+/** Reorder body for members of one committee — complete id permutation. */
+export const committeeMemberReorderSchema = z.object({
+  committeeId: z.number().int().positive(),
+  order: z.array(z.number().int().positive(), { message: "সদস্য আইডি তালিকা সঠিক নয়।" }).min(1, "ক্রম পাঠাতে হবে।").max(200),
+});
+
+const positionTitleField = z
+  .string()
+  .trim()
+  .min(2, "পদের নাম কমপক্ষে ২ অক্ষর হতে হবে।")
+  .max(100, "পদের নাম খুব লম্বা।");
+
+/** POST /api/admin/committee-positions — create a designation. */
+export const positionCreateSchema = z.object({ titleBn: positionTitleField });
+export type PositionCreateInput = z.infer<typeof positionCreateSchema>;
+
+/** PATCH /api/admin/committee-positions/[id] — rename a designation. */
+export const positionPatchSchema = z
+  .object({ titleBn: positionTitleField })
+  .refine((d) => Object.keys(d).length > 0, { message: "সংরক্ষণের জন্য কিছু দেওয়া হয়নি।" });
+
+/** Reorder body — the complete list of position ids in their new order. */
+export const positionReorderSchema = z.object({
+  order: z.array(z.number().int().positive(), { message: "পদের আইডি তালিকা সঠিক নয়।" }).min(1, "ক্রম পাঠাতে হবে।").max(64),
+});

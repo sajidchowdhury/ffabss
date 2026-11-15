@@ -56,9 +56,9 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     title: "কমিটি ব্যবস্থাপনা",
     items: [
-      { label: "বর্তমান কমিটি", href: "/admin/committee", icon: Network, capability: "committees", ready: false },
-      { label: "পূর্ববর্তী কমিটি", href: "/admin/committee/former", icon: History, capability: "committees", ready: false },
-      { label: "পদের তালিকা", href: "/admin/committee/positions", icon: ListTree, capability: "committees", ready: false },
+      { label: "বর্তমান কমিটি", href: "/admin/committee", icon: Network, capability: "committees", ready: true },
+      { label: "পূর্ববর্তী কমিটি", href: "/admin/committee/former", icon: History, capability: "committees", ready: true },
+      { label: "পদের তালিকা", href: "/admin/committee/positions", icon: ListTree, capability: "committees", ready: true },
     ],
   },
   {

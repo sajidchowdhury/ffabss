@@ -10,7 +10,7 @@
  * different section is opened, which keeps the markdown prop stable while
  * editing and avoids MDXEditor's unsupported-prop-update path.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type Ref } from "react";
 import {
   MDXEditor as Editor,
   type MDXEditorMethods,
@@ -50,10 +50,9 @@ export default function MDXEditorInner({ initialMarkdown, onChange }: MdxEditorI
 
   return (
     <Editor
-      ref={methodsRef}
+      ref={methodsRef as Ref<MDXEditorMethods>}
       className="fabss-mdx"
       markdown={initialMarkdown}
-      suppressProcessingWarning
       onChange={(markdown) => onChangeRef.current(markdown ?? "")}
       plugins={[
         headingsPlugin(),

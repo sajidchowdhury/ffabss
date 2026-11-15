@@ -816,14 +816,18 @@ function SectionEditorFooter({
   dirty,
   error,
   saving,
+  uploadingImage,
   onSave,
   onReset,
 }: {
+  sectionKey: string;
   dirty: boolean;
   error?: string;
   saving: boolean;
+  uploadingImage: boolean;
   onSave: () => void;
   onReset: () => void;
+  onUploadImage: (file: File) => void;
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
@@ -845,10 +849,10 @@ function SectionEditorFooter({
         <Button
           type="button"
           onClick={onSave}
-          disabled={!dirty || saving}
+          disabled={!dirty || saving || uploadingImage}
           className="bg-primary text-primary-foreground hover:bg-primary/90"
         >
-          {saving && <Loader2 className="size-3.5 animate-spin" aria-hidden />} সংরক্ষণ করুন
+          {(saving || uploadingImage) && <Loader2 className="size-3.5 animate-spin" aria-hidden />} সংরক্ষণ করুন
         </Button>
       </div>
     </div>
