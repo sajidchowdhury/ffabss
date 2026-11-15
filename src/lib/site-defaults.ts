@@ -1,0 +1,41 @@
+/**
+ * Brand and navigation constants for FABSS.
+ * From Session S4 these become DB-backed (site settings table); until then
+ * this file is the single fallback source used by header/footer.
+ */
+
+export const SITE_NAME_BN = "ফল আড়তদার ব্যবসায়ী সমবায় সমিতি";
+export const SITE_NAME_BN_LINE1 = "ফল আড়তদার ব্যবসায়ী";
+export const SITE_NAME_BN_LINE2 = "সমবায় সমিতি";
+export const SITE_SHORT_NAME = "FABSS";
+export const SITE_TAGLINE = "ঐক্য, সম্মান ও সহযোগিতায় এগিয়ে যাই";
+export const SITE_DESCRIPTION =
+  "ফল ব্যবসায়ীদের অধিকার, মর্যাদা ও পারস্পরিক সহযোগিতা নিশ্চিত করতে আমরা একসঙ্গে কাজ করছি।";
+
+export type NavItem = {
+  href: string;
+  label: string;
+};
+
+export const NAV_ITEMS: NavItem[] = [
+  { href: "/", label: "হোম" },
+  { href: "/about", label: "আমাদের সম্পর্কে" },
+  { href: "/committee", label: "কার্যনির্বাহী কমিটি" },
+  { href: "/members", label: "সদস্য পরিচিতি" },
+  { href: "/notices", label: "নোটিশ বোর্ড" },
+  { href: "/complaints", label: "অভিযোগ ও সহযোগিতা" },
+];
+
+/**
+ * Contact information — intentionally empty until the administrator fills it
+ * in through the admin panel (Session S4: site settings). Footer renders the
+ * contact column only when a value exists; no invented facts.
+ */
+export const SITE_CONTACT = {
+  address: "",
+  phone: "",
+  email: "",
+  whatsapp: "",
+  facebook: "",
+  youtube: "",
+};
