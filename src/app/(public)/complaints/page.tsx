@@ -1,8 +1,8 @@
 /**
- * /complaints — §S12-a public complaint & support center.
- * Bengali submission form with optional attachment; success screen shows a
- * prominent tracking ID with copy button. Identity data is stored privately
- * and never publicly listable (§6.2/§9).
+ * /complaints — §S12-a public complaint & support center (text-only form).
+ * Bengali submission form; success screen shows a prominent tracking ID with
+ * copy button. Identity data is stored privately and never publicly
+ * listable (§6.2/§9).
  */
 import { db } from "@/lib/db";
 import { ComplaintForm } from "@/components/site/complaint-form";

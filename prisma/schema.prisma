@@ -298,7 +298,6 @@ model Complaint {
   businessName   String?
   categoryId     Int
   description    String
-  attachmentPath String?
   status         String    @default("NEW")
   assignedToId   Int?
   resolutionNote String?

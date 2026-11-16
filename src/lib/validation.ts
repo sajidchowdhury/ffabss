@@ -732,25 +732,6 @@ export const complaintTrackingIdSchema = z
     message: "ট্র্যাকিং আইডি সঠিক নয় — যেমন FABSS-C-2025-0001।",
   });
 
-/** Attachment uploaded through /api/complaints/attachment (folder=complaints). */
-export const complaintAttachmentSchema = z.object({
-  filePath: z
-    .string()
-    .trim()
-    .startsWith("/uploads/complaints/", { message: "অ্যাটাচমেন্টের পথ সঠিক নয়।" })
-    .max(300, "অ্যাটাচমেন্টের পথ খুব লম্বা।"),
-  originalName: z.string().trim().min(1, "ফাইলের নাম প্রয়োজন।").max(200, "ফাইলের নাম খুব লম্বা।"),
-  mimeType: z.enum(["image/jpeg", "image/png", "image/webp", "application/pdf"], {
-    message: "অ্যাটাচমেন্ট শুধু JPG, PNG, WebP ছবি অথবা PDF হতে পারে।",
-  }),
-  size: z
-    .number({ message: "ফাইলের আকার সঠিক নয়।" })
-    .int()
-    .positive("ফাইলের আকার সঠিক নয়।")
-    .max(5 * 1024 * 1024, "অ্যাটাচমেন্ট খুব বড় — সর্বোচ্চ ৫ মেগাবাইট।"),
-});
-export type ComplaintAttachmentInput = z.infer<typeof complaintAttachmentSchema>;
-
 /** POST /api/complaints — public submission (rate-limited 3/hour/IP). */
 export const complaintCreateSchema = z.object({
   name: z
@@ -769,7 +750,6 @@ export const complaintCreateSchema = z.object({
     .trim()
     .min(20, "বিবরণ কমপক্ষে ২০ অক্ষরের লিখুন — বিস্তারিত লিখলে সমাধান দ্রুত হয়।")
     .max(3000, "বিবরণ খুব লম্বা (সর্বোচ্চ ৩,০০০ অক্ষর)।"),
-  attachment: complaintAttachmentSchema.nullish(),
 });
 export type ComplaintCreateInput = z.infer<typeof complaintCreateSchema>;
 

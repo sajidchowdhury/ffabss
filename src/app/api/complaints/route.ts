@@ -1,5 +1,5 @@
 /**
- * /api/complaints — §S12-a public complaint submission.
+ * /api/complaints — §S12-a public complaint submission (text-only).
  * POST — rate-limited 3/hour/IP (§9). Generates a `FABSS-C-YYYY-NNNN`
  * tracking ID, stores the complaint privately and appends the first
  * immutable history row (null → NEW). No auth: anyone may report, but
@@ -14,25 +14,6 @@ import { getClientIp, logActivity } from "@/lib/activity";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
-
-/**
- * The client can only reference a file it actually uploaded through the
- * rate-limited attachment route — the media row must exist under
- * complaints/ (server-trusted mime/size; client values are display-only).
- */
-async function resolveAttachment(
-  item: { filePath: string; originalName: string; mimeType: string; size: number },
-): Promise<{ ok: true } | { ok: false; error: string }> {
-  const filename = item.filePath.split("/").pop() ?? "";
-  const media = await db.media.findFirst({
-    where: { folder: "complaints", filename },
-    select: { id: true },
-  });
-  if (!media) {
-    return { ok: false, error: "অ্যাটাচমেন্ট খুঁজে পাওয়া যায়নি — আবার আপলোড করে জমা দিন।" };
-  }
-  return { ok: true };
-}
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
@@ -66,13 +47,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "অভিযোগের ধরন খুঁজে পাওয়া যায়নি — আবার নির্বাচন করুন।" }, { status: 400 });
   }
 
-  if (d.attachment) {
-    const attachment = await resolveAttachment(d.attachment);
-    if (!attachment.ok) {
-      return NextResponse.json({ error: attachment.error }, { status: 400 });
-    }
-  }
-
   const trackingId = await generateTrackingId();
 
   const created = await db.complaint.create({
@@ -83,7 +57,6 @@ export async function POST(req: NextRequest) {
       businessName: d.businessName || null,
       categoryId: d.categoryId,
       description: d.description,
-      attachmentPath: d.attachment?.filePath ?? null,
       status: "NEW",
       statusHistory: {
         create: { fromStatus: null, toStatus: "NEW", note: null, changedById: null },

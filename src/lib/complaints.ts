@@ -3,11 +3,16 @@
  *
  * Tracking IDs are `FABSS-C-YYYY-NNNN`, generated server-side per year with
  * a collision retry. Public tracking returns ONLY privacy-safe data (status,
- * timeline, dates) — never the submitter's name, phone, description,
- * attachment or admin notes (§6.2 / §9).
+ * timeline, dates) — never the submitter's name, phone, description
+ * or admin notes (§6.2 / §9).
  */
 import { db } from "@/lib/db";
-import { COMPLAINT_STATUSES, type ComplaintStatus } from "@/lib/validation";
+import {
+  COMPLAINT_STATUSES,
+  COMPLAINT_STATUS_LABELS_BN,
+  COMPLAINT_WORKFLOW,
+  type ComplaintStatus,
+} from "@/lib/validation";
 
 export { COMPLAINT_STATUSES, COMPLAINT_STATUS_LABELS_BN, COMPLAINT_WORKFLOW };
 export type { ComplaintStatus };

@@ -497,7 +497,6 @@ erDiagram
         string businessName
         int categoryId FK
         string description
-        string attachmentPath
         string status "NEW|UNDER_REVIEW|IN_PROGRESS|RESOLVED|CLOSED"
         int assignedToId FK
         string resolutionNote
@@ -989,9 +988,9 @@ Commit: `feat(notices): scheduled, categorised notice board with attachments and
 **Goal:** simple, private, trustworthy complaint system.
 
 Tasks (S12-a):
-1. `/complaints`: Bengali form (নাম, মোবাইল, প্রতিষ্ঠান optional, ধরন select,
-   বিবরণ, অ্যাটাচমেন্ট optional), zod validation, rate limit, success screen
-   showing **tracking ID** prominently with copy button.
+1. `/complaints`: Bengali text-only form (নাম, মোবাইল, প্রতিষ্ঠান optional,
+   ধরন select, বিবরণ — no file uploads by design), zod validation, rate
+   limit, success screen showing **tracking ID** prominently with copy button.
 2. `/complaints/track`: tracking ID + mobile → status card + history
    timeline (Bengali statuses), privacy-safe responses only.
 
@@ -1001,7 +1000,8 @@ Tasks (S12-b):
    পর্যালোচনাধীন → ব্যবস্থা গ্রহণ করা হচ্ছে → সমাধান হয়েছে → বন্ধ), internal
    notes, resolution note, assignment to admin user, immutable history
    timeline.
-5. Attachment viewer with safe download.
+5. (Removed by decision — the complaint system is text-only; attachments
+   were removed and the column dropped from the schema.)
 
 Acceptance:
 - Submit → get ID → track with correct phone works; wrong phone rejected;

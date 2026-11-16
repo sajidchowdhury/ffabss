@@ -28,7 +28,6 @@ import {
   ChevronRight,
   Eye,
   Loader2,
-  Paperclip,
   Search,
   UserRound,
 } from "lucide-react";
@@ -43,7 +42,6 @@ export type AdminComplaint = {
   categoryId: number;
   status: ComplaintStatus;
   assignedToName: string | null;
-  hasAttachment: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -308,11 +306,6 @@ function ComplaintsViewInner() {
                     <span className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold", STATUS_STYLES[complaint.status])}>
                       {COMPLAINT_STATUS_LABELS_BN[complaint.status]}
                     </span>
-                    {complaint.hasAttachment && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
-                        <Paperclip className="size-3" aria-hidden /> অ্যাটাচমেন্ট
-                      </span>
-                    )}
                   </div>
                   <p dir="ltr" className="mt-2 font-mono text-sm font-bold tracking-wider text-primary">
                     {complaint.trackingId}

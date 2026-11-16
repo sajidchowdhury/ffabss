@@ -213,6 +213,20 @@ async function main() {
   // sample block (about placeholders, members, committees, notices, complaints).
   const PRODUCTION = process.argv.includes("--production") || process.env.SEED_PRODUCTION === "1";
 
+  // Fail-safe policy (§13): production seeding NEVER installs default
+  // credentials — explicit SEED_ADMIN_EMAIL + SEED_ADMIN_PASSWORD (min 8
+  // chars) are required, otherwise the seed aborts before any write.
+  const adminEmail = (process.env.SEED_ADMIN_EMAIL ?? "admin@fabss.org.bd").toLowerCase();
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "Fabss@2025";
+  if (PRODUCTION) {
+    if (!process.env.SEED_ADMIN_EMAIL) {
+      throw new Error("SEED_ADMIN_EMAIL is required when SEED_PRODUCTION=1 — refusing to seed with defaults.");
+    }
+    if (!process.env.SEED_ADMIN_PASSWORD || process.env.SEED_ADMIN_PASSWORD.length < 8) {
+      throw new Error("SEED_ADMIN_PASSWORD (min 8 chars) is required when SEED_PRODUCTION=1 — refusing to seed with a default password.");
+    }
+  }
+
   // 1. Site settings
   for (const s of SITE_SETTINGS) {
     await db.siteSetting.upsert({
@@ -268,8 +282,6 @@ async function main() {
   }
 
   // 6. Super Admin
-  const adminEmail = (process.env.SEED_ADMIN_EMAIL ?? "admin@fabss.org.bd").toLowerCase();
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "Fabss@2025";
   const passwordHash = await hash(adminPassword, 10);
   const superAdmin = await db.user.upsert({
     where: { email: adminEmail },
@@ -302,8 +314,8 @@ async function main() {
     aboutSections: await db.aboutSection.count(),
   };
   console.log("✅ Seed complete:", counts);
-  console.log(`   Super Admin → email: ${adminEmail}  password: (from SEED_ADMIN_PASSWORD or default — shown once)`);
-  if (!process.env.SEED_ADMIN_PASSWORD) console.log(`   ⚠ Default password used: ${adminPassword} — প্রোডাকশনে অবশ্যই পরিবর্তন করুন।`);
+  console.log(`   Super Admin → email: ${adminEmail}  password: (from SEED_ADMIN_PASSWORD or dev default — shown once)`);
+  if (!process.env.SEED_ADMIN_PASSWORD) console.log(`   ⚠ Dev default password used: ${adminPassword} — never seed production without SEED_ADMIN_PASSWORD.`);
   void superAdmin;
 }
 
@@ -360,7 +372,7 @@ async function seedSampleData(): Promise<void> {
   ] as const;
   // S13 imagery pass — fictional placeholder portraits (generated, not real people).
   const samplePhotoPaths = ["/images/samples/member-1.jpg", "/images/samples/member-2.jpg", "/images/samples/member-3.jpg"] as const;
-  const sampleMembers = [];
+  const sampleMembers: { id: number; name: string; photoPath: string | null }[] = [];
   for (const [idx, m] of sampleMembersData.entries()) {
     const photoPath = samplePhotoPaths[idx];
     const row = await db.member.upsert({
@@ -485,7 +497,7 @@ async function seedSampleData(): Promise<void> {
     create: {
       titleBn: "নমুনা নোটিশ: ত্রৈমাসিক সাধারণ সভার আহ্বান",
       slug: "sample-notice-quarterly-meeting",
-      categoryId: meetingCat?.id,
+      categoryId: meetingCat?.id ?? 1,
       excerpt: "এটি একটি নমুনা নোটিশ — প্রকৃত সভার তারিখ ও স্থান প্রশাসক কর্তৃক যোগ করা হবে।",
       content:
         "এটি একটি নমুনা নোটিশ (নমুনা হিসেবে যুক্ত করা হয়েছে)।\n\nসম্মানিত সদস্যবৃন্দ, সমিতির ত্রৈমাসিক সাধারণ সভা আহ্বান করা হয়েছে। সভার সঠিক তারিখ, সময় ও স্থান প্রশাসক কর্তৃক নিশ্চিত করা হলে এখানে হালনাগাদ করা হবে।\n\nসব সদস্যের উপস্থিতি কাম্য।",
@@ -500,7 +512,7 @@ async function seedSampleData(): Promise<void> {
     create: {
       titleBn: "নমুনা নোটিশ: সদস্য ফি পরিশোধ বিজ্ঞপ্তি",
       slug: "sample-notice-membership-fee",
-      categoryId: memberCat?.id,
+      categoryId: memberCat?.id ?? 1,
       excerpt: "এটি একটি নমুনা নোটিশ — প্রকৃত ফি সংক্রান্ত বিজ্ঞপ্তি প্রশাসক কর্তৃক যোগ করা হবে।",
       content:
         "এটি একটি নমুনা নোটিশ (নমুনা হিসেবে যুক্ত করা হয়েছে)।\n\nসম্মানিত সদস্যবৃন্দ, বার্ষিক সদস্য ফি পরিশোধের সময়সীমা প্রশাসক কর্তৃক নির্ধারিত হলে এখানে হালনাগাদ করা হবে।",
@@ -524,7 +536,7 @@ async function seedSampleData(): Promise<void> {
     create: {
       titleBn: "নমুনা খসড়া নোটিশ: (প্রশাসক দেখবেন, পাবলিকে দৃশ্যমান নয়)",
       slug: "sample-notice-draft",
-      categoryId: memberCat?.id,
+      categoryId: memberCat?.id ?? 1,
       excerpt: "এই নোটিশটি খসড়া অবস্থায় আছে — শুধু প্রশাসক প্যানেলে দেখা যাবে।",
       content:
         "এটি একটি নমুনা খসড়া নোটিশ।\n\nখসড়া নোটিশ পাবলিক নোটিশ বোর্ডে কখনো দেখা যায় না — প্রকাশ করলে সঙ্গে সঙ্গে বোর্ডে চলে আসে।",
@@ -543,7 +555,7 @@ async function seedSampleData(): Promise<void> {
     create: {
       titleBn: "নমুনা নির্ধারিত নোটিশ: (আগামীকাল স্বয়ংক্রিয়ভাবে প্রকাশ হবে)",
       slug: "sample-notice-scheduled",
-      categoryId: electionCat?.id,
+      categoryId: electionCat?.id ?? 1,
       excerpt: "এই নোটিশটি নির্দিষ্ট সময়ে (publishAt) স্বয়ংক্রিয়ভাবে পাবলিক বোর্ডে প্রকাশ পাবে।",
       content:
         "এটি একটি নমুনা নির্ধারিত নোটিশ।\n\npublishAt ভবিষ্যতের হলে নোটিশটি পাবলিক বোর্ডে দেখা যায় না; নির্ধারিত সময় হলে স্বয়ংক্রিয়ভাবে প্রকাশ পায়।",
@@ -560,7 +572,7 @@ async function seedSampleData(): Promise<void> {
     create: {
       titleBn: "নমুনা গুরুত্বপূর্ণ নোটিশ: জরুরি নির্দেশনা",
       slug: "sample-notice-important",
-      categoryId: meetingCat?.id,
+      categoryId: meetingCat?.id ?? 1,
       excerpt: "গুরুত্বপূর্ণ ব্যাজসহ নমুনা নোটিশ — পাবলিক বোর্ডে লাল ব্যাজ দেখা যাবে।",
       content:
         "এটি একটি নমুনা গুরুত্বপূর্ণ নোটিশ।\n\nগুরুত্বপূর্ণ চিহ্নিত নোটিশ তালিকায় লাল ব্যাজসহ দেখা যায়।",
@@ -579,7 +591,7 @@ async function seedSampleData(): Promise<void> {
     create: {
       titleBn: "নমুনা সংরক্ষিত নোটিশ: (পুরোনো রেকর্ড, পাবলিকে দৃশ্যমান নয়)",
       slug: "sample-notice-archived",
-      categoryId: memberCat?.id,
+      categoryId: memberCat?.id ?? 1,
       excerpt: "এই নোটিশটি আর্কাইভ করা হয়েছে — রেকর্ড সংরক্ষিত থাকে, পাবলিক বোর্ডে দেখা যায় না।",
       content:
         "এটি একটি নমুনা সংরক্ষিত নোটিশ।\n\nআর্কাইভ করা নোটিশ রেকর্ড হিসেবে প্রশাসক প্যানেলে থেকে যায়, কিন্তু পাবলিক বোর্ড থেকে সরে যায়।",
@@ -649,7 +661,7 @@ async function seedSampleData(): Promise<void> {
       description:
         "(নমুনা) অভিযোগ জানানোর প্রক্রিয়া পরীক্ষার জন্য জমা দেওয়া নমুনা অভিযোগ — পর্যালোচনার অপেক্ষায় আছে।",
     },
-  ] as const;
+  ];
 
   for (const c of sampleComplaints) {
     const steps =

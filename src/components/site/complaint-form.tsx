@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * ComplaintForm — §S12-a public submission form (Bengali).
- * Optional attachment is uploaded first through the rate-limited public
- * route, then the complaint is submitted; the success screen shows the
+ * ComplaintForm — §S12-a public submission form (Bengali, text-only).
+ * The form collects name, mobile, optional business name, category and a
+ * detailed description — no file uploads. The success screen shows the
  * tracking ID prominently with a copy button (acceptance criterion).
  */
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,28 +14,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { toBn as formatBnNumber, formatBnBytes } from "@/lib/bangla";
+import { toBn as formatBnNumber } from "@/lib/bangla";
 import { cn } from "@/lib/utils";
 import {
   CheckCircle2,
   ClipboardCheck,
   Copy,
-  FileText,
   Loader2,
-  Paperclip,
   Send,
   ShieldCheck,
-  Trash2,
 } from "lucide-react";
 
 export type ComplaintCategoryOption = { id: number; nameBn: string };
 
 const MAX_DESCRIPTION = 3000;
-const IMAGE_MAX = 2 * 1024 * 1024;
-const PDF_MAX = 5 * 1024 * 1024;
-const ACCEPTED = "image/jpeg,image/png,image/webp,application/pdf";
-
-type AttachmentMeta = { url: string; originalName: string; mimeType: string; size: number };
 
 type FormState = {
   name: string;
@@ -49,54 +41,20 @@ const EMPTY_FORM: FormState = { name: "", phone: "", businessName: "", categoryI
 
 export function ComplaintForm({ categories }: { categories: ComplaintCategoryOption[] }) {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
-  const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [doneTrackingId, setDoneTrackingId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const busy = uploading || submitting;
+  const busy = submitting;
 
   const set = (key: keyof FormState) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
-
-  function pickFile(next: File | null) {
-    setError(null);
-    if (!next) {
-      setFile(null);
-      return;
-    }
-    const isPdf = next.type === "application/pdf";
-    const isImage = ["image/jpeg", "image/png", "image/webp"].includes(next.type);
-    if (!isPdf && !isImage) {
-      setError("অ্যাটাচমেন্ট শুধু JPG, PNG, WebP ছবি অথবা PDF ফাইল হতে পারে।");
-      return;
-    }
-    const max = isPdf ? PDF_MAX : IMAGE_MAX;
-    if (next.size > max) {
-      setError(isPdf ? "PDF ফাইল খুব বড় — সর্বোচ্চ ৫ মেগাবাইট।" : "ছবিটি খুব বড় — সর্বোচ্চ ২ মেগাবাইট।");
-      return;
-    }
-    setFile(next);
-  }
-
-  async function uploadAttachment(): Promise<AttachmentMeta | null> {
-    if (!file) return null;
-    const body = new FormData();
-    body.append("file", file);
-    const res = await fetch("/api/complaints/attachment", { method: "POST", body });
-    const json = (await res.json().catch(() => ({}))) as Partial<AttachmentMeta> & { error?: string };
-    if (!res.ok || !json.url) throw new Error(json.error ?? "অ্যাটাচমেন্ট আপলোড করা যায়নি।");
-    return { url: json.url, originalName: json.originalName ?? file.name, mimeType: json.mimeType ?? file.type, size: json.size ?? file.size };
-  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
     try {
-      const attachment = await uploadAttachment();
       const res = await fetch("/api/complaints", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -106,7 +64,6 @@ export function ComplaintForm({ categories }: { categories: ComplaintCategoryOpt
           businessName: form.businessName,
           categoryId: form.categoryId,
           description: form.description,
-          attachment,
         }),
       });
       const json = (await res.json().catch(() => ({}))) as { ok?: boolean; trackingId?: string; error?: string };
@@ -118,7 +75,6 @@ export function ComplaintForm({ categories }: { categories: ComplaintCategoryOpt
       setError(err instanceof Error ? err.message : "অভিযোগ জমা দেওয়া যায়নি — আবার চেষ্টা করুন।");
     } finally {
       setSubmitting(false);
-      setUploading(false);
     }
   }
 
@@ -140,8 +96,6 @@ export function ComplaintForm({ categories }: { categories: ComplaintCategoryOpt
 
   function resetForm() {
     setForm(EMPTY_FORM);
-    setFile(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
     setDoneTrackingId(null);
     setCopied(false);
     setError(null);
@@ -292,46 +246,6 @@ export function ComplaintForm({ categories }: { categories: ComplaintCategoryOpt
         </p>
       </div>
 
-      <div className="mt-5 space-y-1.5">
-        <Label htmlFor="complaint-file">অ্যাটাচমেন্ট (ঐচ্ছিক)</Label>
-        <input
-          ref={fileInputRef}
-          id="complaint-file"
-          type="file"
-          accept={ACCEPTED}
-          onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
-          className="sr-only"
-          disabled={busy}
-        />
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={busy}
-            className="h-11"
-            aria-label="অ্যাটাচমেন্ট ফাইল নির্বাচন করুন"
-          >
-            <Paperclip className="size-4" aria-hidden /> ফাইল নির্বাচন করুন
-          </Button>
-          <span className="text-xs text-muted-foreground">ছবি JPG/PNG/WebP (সর্বোচ্চ ২ মেগাবাইট) অথবা PDF (সর্বোচ্চ ৫ মেগাবাইট)</span>
-        </div>
-        {file && (
-          <div className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-border bg-secondary/50 px-3 py-2">
-            <span className="flex min-w-0 items-center gap-2 text-sm text-foreground">
-              <FileText className="size-4 shrink-0 text-primary" aria-hidden />
-              <span className="truncate">{file.name}</span>
-              <span dir="ltr" className="shrink-0 text-xs text-muted-foreground">
-                ({formatBnBytes(file.size)})
-              </span>
-            </span>
-            <Button type="button" variant="ghost" size="icon" onClick={() => pickFile(null)} disabled={busy} aria-label="অ্যাটাচমেন্ট সরান" className="size-9 text-destructive hover:bg-destructive/10">
-              <Trash2 className="size-4" aria-hidden />
-            </Button>
-          </div>
-        )}
-      </div>
-
       <Button
         type="submit"
         size="lg"
@@ -341,10 +255,6 @@ export function ComplaintForm({ categories }: { categories: ComplaintCategoryOpt
         {submitting ? (
           <>
             <Loader2 className="size-5 animate-spin" aria-hidden /> জমা দেওয়া হচ্ছে…
-          </>
-        ) : uploading ? (
-          <>
-            <Loader2 className="size-5 animate-spin" aria-hidden /> ফাইল আপলোড হচ্ছে…
           </>
         ) : (
           <>

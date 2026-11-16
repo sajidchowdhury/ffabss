@@ -54,21 +54,7 @@ export async function GET(_req: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: "অভিযোগ পাওয়া যায়নি।" }, { status: 404 });
   }
 
-  // Resolve the attachment through the media table — server-trusted mime
-  // type and original filename for the safe viewer (§S12 task 5).
-  let attachment: { filePath: string; originalName: string; mimeType: string; size: number } | null = null;
-  if (complaint.attachmentPath) {
-    const filename = complaint.attachmentPath.split("/").pop() ?? "";
-    const media = await db.media.findFirst({
-      where: { folder: "complaints", filename },
-      select: { originalName: true, mimeType: true, size: true },
-    });
-    attachment = media
-      ? { filePath: complaint.attachmentPath, originalName: media.originalName, mimeType: media.mimeType, size: media.size }
-      : null;
-  }
-
-  return NextResponse.json({ complaint: { ...complaint, attachment } });
+  return NextResponse.json({ complaint });
 }
 
 export async function PATCH(req: NextRequest, context: RouteContext) {

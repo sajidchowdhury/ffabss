@@ -3,8 +3,8 @@
  * POST { trackingId, phone } — rate-limited 10/hour/IP. Requires BOTH the
  * tracking ID and the submitter's mobile; a miss on either returns the same
  * generic message (no enumeration). Response is privacy-safe: status,
- * category and the status timeline only — never name, phone, description,
- * attachment or internal notes (§6.2/§9).
+ * category and the status timeline only — never name, phone, description
+ * or internal notes (§6.2/§9).
  */
 import { NextRequest, NextResponse } from "next/server";
 import { firstZodError, complaintTrackSchema } from "@/lib/validation";

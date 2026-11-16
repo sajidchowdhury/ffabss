@@ -2,10 +2,10 @@
 
 /**
  * ComplaintDetailView — §S12-b complaint workspace.
- * Left: original submission (immutable evidence) + attachment viewer with
- * safe download. Right: workflow (status stepper + transition with note),
- * assignment, internal notes, resolution note. Bottom: the append-only
- * history timeline — entries can never be edited or deleted (§6.2).
+ * Left: original submission (immutable evidence). Right: workflow (status
+ * stepper + transition with note), assignment, internal notes, resolution
+ * note. Bottom: the append-only history timeline — entries can never be
+ * edited or deleted (§6.2).
  */
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -33,8 +33,6 @@ import {
   ArrowRight,
   BadgeCheck,
   CalendarDays,
-  Download,
-  FileText,
   History,
   Loader2,
   Lock,
@@ -62,8 +60,6 @@ type DetailComplaint = {
   categoryId: number;
   category: { id: number; nameBn: string };
   description: string;
-  attachmentPath: string | null;
-  attachment: { filePath: string; originalName: string; mimeType: string; size: number } | null;
   status: ComplaintStatus;
   assignedToId: number | null;
   assignedTo: { id: number; name: string; role: string } | null;
@@ -249,54 +245,6 @@ function ComplaintWorkspace({ complaint, assignees }: { complaint: DetailComplai
                 {complaint.description}
               </p>
             </div>
-
-            {complaint.attachment && (
-              <div className="mt-5 rounded-xl border border-border p-4">
-                <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  <FileText className="size-4" aria-hidden /> অ্যাটাচমেন্ট
-                </h3>
-                {complaint.attachment.mimeType === "application/pdf" ? (
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                    <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground">
-                      <FileText className="size-5 shrink-0 text-primary" aria-hidden />
-                      <span className="truncate">{complaint.attachment.originalName}</span>
-                      <span className="shrink-0 text-xs font-normal text-muted-foreground">PDF</span>
-                    </span>
-                    <div className="flex gap-2">
-                      <Button asChild variant="outline" size="sm" className="min-h-11">
-                        <a href={complaint.attachment.filePath} target="_blank" rel="noopener noreferrer">
-                          দেখুন
-                        </a>
-                      </Button>
-                      <Button asChild variant="outline" size="sm" className="min-h-11">
-                        <a href={complaint.attachment.filePath} download aria-label="অ্যাটাচমেন্ট ডাউনলোড করুন">
-                          <Download className="size-4" aria-hidden /> ডাউনলোড
-                        </a>
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="mt-3 space-y-3">
-                    <a href={complaint.attachment.filePath} target="_blank" rel="noopener noreferrer" className="block">
-                        <img
-                        src={complaint.attachment.filePath}
-                        alt={`অভিযোগের অ্যাটাচমেন্ট — ${complaint.attachment.originalName}`}
-                        className="max-h-80 w-auto rounded-lg border border-border object-contain"
-                        loading="lazy"
-                      />
-                    </a>
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                      <span className="truncate font-semibold text-foreground">{complaint.attachment.originalName}</span>
-                      <Button asChild variant="outline" size="sm" className="min-h-11">
-                        <a href={complaint.attachment.filePath} download aria-label="অ্যাটাচমেন্ট ডাউনলোড করুন">
-                          <Download className="size-4" aria-hidden /> ডাউনলোড
-                        </a>
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
           </div>
 
           {/* History timeline */}

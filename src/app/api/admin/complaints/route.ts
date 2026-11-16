@@ -101,7 +101,6 @@ export async function GET(req: NextRequest) {
       categoryId: row.categoryId,
       status: row.status,
       assignedToName: row.assignedTo?.name ?? null,
-      hasAttachment: Boolean(row.attachmentPath),
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     })),
