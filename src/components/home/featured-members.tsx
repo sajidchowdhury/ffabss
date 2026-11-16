@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/site/reveal";
+import { AutoCarousel } from "@/components/site/auto-carousel";
 import { SectionHeading } from "@/components/site/section-heading";
 import { toBn } from "@/lib/bangla";
 import type { FeaturedMemberData } from "@/lib/homepage";
@@ -11,7 +12,8 @@ const FALLBACK_PHOTO = "/images/placeholder-avatar.png";
 
 /**
  * Featured members row (§S6) — dignified equal-height cards for featured
- * members; view-all CTA to the member directory.
+ * members in an auto-rotating carousel so every face comes around; view-all
+ * CTA goes to the member directory.
  */
 export function FeaturedMembers({
   config,
@@ -32,8 +34,12 @@ export function FeaturedMembers({
           title={heading}
           description="ফল ব্যবসায়ের সঙ্গে যুক্ত আমাদের সম্মানিত সদস্যবৃন্দ।"
         />
-        <div className="mt-10 grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-4">
-          {members.map((member, index) => (
+        <AutoCarousel
+          className="mt-10"
+          ariaLabel="উল্লেখযোগ্য সদস্যবৃন্দ"
+          delay={5000}
+          itemClassName="basis-1/2 md:basis-1/3 lg:basis-1/4"
+          items={members.map((member, index) => (
             <Reveal key={member.memberCode} delay={(index % 4) * 90} className="h-full">
               <div className="h-full rounded-2xl border border-border bg-card p-5 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
                 <div className="relative mx-auto size-20 overflow-hidden rounded-full border-2 border-primary/20 bg-muted shadow-sm">
@@ -56,7 +62,7 @@ export function FeaturedMembers({
               </div>
             </Reveal>
           ))}
-        </div>
+        />
 
         {viewAllHref && viewAllLabel && (
           <Reveal delay={200}>

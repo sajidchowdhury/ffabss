@@ -171,6 +171,12 @@ const heroCta = z.object({
   href: internalHref,
 });
 
+/** One hero slide — image + optional slogan caption (falls back to the default). */
+const heroSlide = z.object({
+  imagePath: optionalImagePath,
+  captionBn: z.string().trim().max(200, "স্লোগান খুব লম্বা।"),
+});
+
 const statItem = z.object({
   key: z.string().trim().min(1, "স্ট্যাটের কী (key) দিন।").max(40, "কী খুব লম্বা।"),
   labelBn: z.string().trim().min(1, "স্ট্যাটের লেখা দিন।").max(80, "লেখা খুব লম্বা।"),
@@ -207,6 +213,7 @@ export const SECTION_CONFIG_SCHEMAS: Record<HomepageSectionKey, z.ZodType> = {
     heading: z.string().trim().min(1, "হিরো শিরোনাম দিন।").max(150, "শিরোনাম খুব লম্বা।"),
     subheading: z.string().trim().max(400, "সাব-হেডিং খুব লম্বা।"),
     imagePath: optionalImagePath,
+    slides: z.array(heroSlide).max(8, "সর্বোচ্চ ৮টি স্লাইড রাখা যাবে।").optional(),
     primaryCta: heroCta,
     secondaryCta: heroCta,
   }),

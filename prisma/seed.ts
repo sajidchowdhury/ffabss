@@ -27,7 +27,7 @@ const SITE_SETTINGS: SettingRow[] = [
   { key: "site_name_en", value: "Fruit Aratdar Business Cooperative Society", group: "general", type: "text", labelBn: "সমিতির নাম (ইংরেজি)", sortOrder: 2 },
   { key: "short_name", value: "FABSS", group: "general", type: "text", labelBn: "সংক্ষিপ্ত নাম", sortOrder: 3 },
   { key: "tagline_bn", value: "ঐক্য, সম্মান ও সহযোগিতায় এগিয়ে যাই", group: "general", type: "text", labelBn: "ট্যাগলাইন", sortOrder: 4 },
-  { key: "established_year", value: "", group: "general", type: "text", labelBn: "প্রতিষ্ঠাকাল (সাল)", sortOrder: 5 },
+  { key: "established_year", value: "2010", group: "general", type: "text", labelBn: "প্রতিষ্ঠাকাল (সাল)", sortOrder: 5 },
   { key: "address_bn", value: "", group: "general", type: "textarea", labelBn: "ঠিকানা", sortOrder: 6 },
   // branding
   { key: "logo_path", value: "/images/logo.jpg", group: "branding", type: "image", labelBn: "লোগো", sortOrder: 1 },
@@ -107,6 +107,11 @@ const HOMEPAGE_SECTIONS = [
       heading: "ফল আড়তদার ব্যবসায়ী সমবায় সমিতি",
       subheading: "ফল ব্যবসায়ীদের অধিকার, মর্যাদা ও পারস্পরিক সহযোগিতা নিশ্চিত করতে আমরা একসঙ্গে কাজ করছি।",
       imagePath: "/images/hero-market.jpg",
+      slides: [
+        { imagePath: "/images/hero-market.jpg", captionBn: "" },
+        { imagePath: "/images/hero-market-2.jpg", captionBn: "" },
+        { imagePath: "/images/hero-market-3.jpg", captionBn: "" },
+      ],
       primaryCta: { label: "আমাদের সম্পর্কে", href: "/about" },
       secondaryCta: { label: "সদস্য পরিচিতি", href: "/members" },
     },

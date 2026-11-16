@@ -3,14 +3,16 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/site/reveal";
+import { AutoCarousel } from "@/components/site/auto-carousel";
 import { SectionHeading } from "@/components/site/section-heading";
 import type { CommitteePreviewData } from "@/lib/homepage";
 
 const FALLBACK_PHOTO = "/images/placeholder-avatar.png";
 
 /**
- * Committee preview (§S6) — top positions of the current committee in elegant
- * cards with gold designation badges; view-all CTA to /committee.
+ * Committee preview (§S6) — top positions of the current committee in an
+ * auto-rotating carousel of elegant cards with gold designation badges; each
+ * member's face comes around in turn. View-all CTA goes to /committee.
  */
 export function CommitteePreview({
   config,
@@ -31,8 +33,12 @@ export function CommitteePreview({
           title={heading}
           description={data.committeeName}
         />
-        <div className="mt-10 grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-4">
-          {data.members.map((member, index) => (
+        <AutoCarousel
+          className="mt-10"
+          ariaLabel="কার্যনির্বাহী কমিটির সদস্যবৃন্দ"
+          delay={5000}
+          itemClassName="basis-1/2 md:basis-1/3 lg:basis-1/4"
+          items={data.members.map((member, index) => (
             <Reveal key={member.id} delay={(index % 4) * 90} className="h-full">
               <div className="h-full rounded-2xl border border-border bg-card p-5 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
                 <div className="relative mx-auto size-20 overflow-hidden rounded-full border-2 border-gold/40 bg-muted shadow-sm">
@@ -55,7 +61,7 @@ export function CommitteePreview({
               </div>
             </Reveal>
           ))}
-        </div>
+        />
 
         {viewAllHref && viewAllLabel && (
           <Reveal delay={200}>

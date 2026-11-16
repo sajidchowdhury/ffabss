@@ -2,13 +2,15 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, Pin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/site/reveal";
+import { AutoCarousel } from "@/components/site/auto-carousel";
 import { SectionHeading } from "@/components/site/section-heading";
 import { formatBnDate } from "@/lib/bangla";
 import type { NoticePreviewData } from "@/lib/homepage";
 
 /**
- * Latest notices preview (§S6) — most recent published notices with Bengali
- * dates, pinned-first; cards link to the notice detail page (/notices/[slug]).
+ * Latest notices preview (§S6) — most recent published notices in an
+ * auto-rotating carousel with Bengali dates, pinned-first; cards link to the
+ * notice detail page (/notices/[slug]).
  */
 export function NoticesPreview({
   config,
@@ -29,8 +31,12 @@ export function NoticesPreview({
           title={heading}
           description="সমিতির সর্বশেষ ঘোষণা ও নির্দেশনাবলি।"
         />
-        <div className="mt-10 grid gap-4 md:grid-cols-3 md:gap-6">
-          {notices.map((notice, index) => (
+        <AutoCarousel
+          className="mt-10"
+          ariaLabel="সাম্প্রতিক নোটিশসমূহ"
+          delay={5500}
+          itemClassName="basis-full md:basis-1/2 lg:basis-1/3"
+          items={notices.map((notice, index) => (
             <Reveal key={notice.slug} delay={(index % 3) * 100} className="h-full">
               <Link
                 href={`/notices/${notice.slug}`}
@@ -57,7 +63,7 @@ export function NoticesPreview({
               </Link>
             </Reveal>
           ))}
-        </div>
+        />
 
         {viewAllHref && viewAllLabel && (
           <Reveal delay={200}>

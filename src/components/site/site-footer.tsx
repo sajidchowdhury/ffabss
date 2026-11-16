@@ -45,12 +45,12 @@ export function SiteFooter({ config }: { config: PublicSiteConfig }) {
           {/* Brand */}
           <div>
             <div className="flex items-center gap-3">
-              <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-white ring-2 ring-gold/60">
+              <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-white ring-2 ring-gold/60 sm:h-[4.5rem] sm:w-[4.5rem]">
                 <Image
                   src={config.logoPath}
                   alt="সমিতির প্রতীক"
                   fill
-                  sizes="48px"
+                  sizes="72px"
                   className="object-cover"
                   unoptimized={config.logoPath.startsWith("/uploads/")}
                 />

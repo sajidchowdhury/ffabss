@@ -93,14 +93,7 @@ export default async function HomePage() {
           case "hero":
             return <HeroSection key={current.key} config={current.config} />;
           case "overview":
-            return (
-              <OverviewSection
-                key={current.key}
-                config={current.config}
-                settings={settings}
-                memberCount={stats.members}
-              />
-            );
+            return <OverviewSection key={current.key} config={current.config} settings={settings} />;
           case "stats":
             return <StatsSection key={current.key} config={current.config} stats={stats} settings={settings} />;
           case "mission_vision":

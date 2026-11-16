@@ -58,6 +58,7 @@ import { ImageField } from "@/components/admin/image-field";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { toBn } from "@/lib/bangla";
+import { DEFAULT_HERO_TAGLINE } from "@/lib/site-defaults";
 import { SECTION_CONFIG_SCHEMAS } from "@/lib/validation";
 
 type SectionRow = {
@@ -213,7 +214,7 @@ export function HomepageView() {
     return dirty;
   }, [drafts, serverConfigs]);
 
-  async function uploadImage(key: string, file: File) {
+  async function uploadImage(key: string, file: File, apply?: (url: string) => void) {
     setUploadingKey(key);
     try {
       const form = new FormData();
@@ -222,7 +223,11 @@ export function HomepageView() {
       const res = await fetch("/api/admin/upload", { method: "POST", body: form });
       const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
       if (!res.ok || !json.url) throw new Error(json.error ?? "আপলোড করা যায়নি।");
-      setField(key, "imagePath", json.url);
+      if (apply) {
+        apply(json.url);
+      } else {
+        setField(key, "imagePath", json.url);
+      }
       toast({ title: "ছবি আপলোড হয়েছে", description: "সংরক্ষণ করলে নতুন ছবিটি কার্যকর হবে।" });
     } catch (e) {
       toast({ title: (e as Error).message, variant: "destructive" });
@@ -322,14 +327,14 @@ export function HomepageView() {
                 onToggle={(enabled) => toggleEnabled(section, enabled)}
                 onSave={() => saveSection(section)}
                 onReset={() => resetSection(section)}
-                onUploadImage={(file) => uploadImage(section.key, file)}
+                onUploadImage={(file, apply) => uploadImage(section.key, file, apply)}
               >
                 <SectionEditor
                   sectionKey={section.key}
                   config={draftOf(section)}
                   uploadingImage={uploadingKey === section.key}
                   onField={(field, value) => setField(section.key, field, value)}
-                  onUploadImage={(file) => uploadImage(section.key, file)}
+                  onUploadImage={(file, apply) => uploadImage(section.key, file, apply)}
                 />
               </SortableSectionCard>
             ))}
@@ -371,7 +376,7 @@ function SortableSectionCard({
   onToggle: (enabled: boolean) => void;
   onSave: () => void;
   onReset: () => void;
-  onUploadImage: (file: File) => void;
+  onUploadImage: (file: File, apply?: (url: string) => void) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: section.key });
   const Icon = SECTION_ICONS[section.key] ?? Info;
@@ -489,7 +494,7 @@ function SectionEditor({
   config: Config;
   uploadingImage: boolean;
   onField: (field: string, value: unknown) => void;
-  onUploadImage: (file: File) => void;
+  onUploadImage: (file: File, apply?: (url: string) => void) => void;
 }) {
   return (
     <div className="space-y-4">
@@ -517,10 +522,34 @@ function HeroEditor({
   config: Config;
   uploadingImage: boolean;
   onField: (field: string, value: unknown) => void;
-  onUploadImage: (file: File) => void;
+  onUploadImage: (file: File, apply?: (url: string) => void) => void;
 }) {
   const primary = cfgObj(config, "primaryCta");
   const secondary = cfgObj(config, "secondaryCta");
+
+  const rawSlides = cfgArr(config, "slides");
+  const legacyImage = cfgStr(config, "imagePath");
+  // A legacy single image seamlessly becomes the first editable slide.
+  const slides: Config[] =
+    rawSlides.length > 0
+      ? rawSlides
+      : legacyImage
+        ? [{ imagePath: legacyImage, captionBn: "" }]
+        : [];
+
+  function setSlide(index: number, patch: Config) {
+    onField(
+      "slides",
+      slides.map((slide, idx) => (idx === index ? { ...slide, ...patch } : slide)),
+    );
+  }
+  function removeSlide(index: number) {
+    onField("slides", slides.filter((_, idx) => idx !== index));
+  }
+  function addSlide() {
+    onField("slides", [...slides, { imagePath: "", captionBn: "" }]);
+  }
+
   return (
     <div className="grid gap-5 md:grid-cols-2">
       <div className="space-y-1.5">
@@ -532,16 +561,57 @@ function HeroEditor({
         <Textarea id="hero-subheading" rows={3} value={cfgStr(config, "subheading")} onChange={(e) => onField("subheading", e.target.value)} className="bg-white" />
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="hero-image">হিরো ছবি</Label>
-        <ImageField
-          id="hero-image"
-          value={cfgStr(config, "imagePath")}
-          busy={uploadingImage}
-          invalid={false}
-          onPick={onUploadImage}
-          onClear={() => onField("imagePath", "")}
-        />
+      <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-3 md:col-span-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-medium">হিরো স্লাইডসমূহ — স্বয়ংক্রিয় স্লাইডার</p>
+          <span className="text-xs text-muted-foreground">{toBn(slides.length)}/৮ স্লাইড</span>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          প্রতিটি স্লাইডে একটি ছবি ও নিচে স্লোগান কার্ড দেখানো হয়; স্লাইডগুলো স্বয়ংক্রিয়ভাবে ঘুরতে থাকে। স্লোগান খালি রাখলে ডিফল্ট লেখাটি বসবে।
+        </p>
+        <div className="space-y-3">
+          {slides.map((slide, index) => (
+            <div key={index} className="rounded-lg border border-border bg-card p-3">
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-sm font-semibold text-foreground">স্লাইড {toBn(index + 1)}</p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  onClick={() => removeSlide(index)}
+                  aria-label={`স্লাইড ${toBn(index + 1)} মুছে ফেলুন`}
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                </Button>
+              </div>
+              <ImageField
+                id={`hero-slide-image-${index}`}
+                value={cfgStr(slide, "imagePath")}
+                busy={uploadingImage}
+                invalid={false}
+                onPick={(file) => onUploadImage(file, (url) => setSlide(index, { imagePath: url }))}
+                onClear={() => setSlide(index, { imagePath: "" })}
+              />
+              <div className="mt-3 space-y-1.5">
+                <Label htmlFor={`hero-slide-caption-${index}`}>স্লোগান</Label>
+                <Input
+                  id={`hero-slide-caption-${index}`}
+                  value={cfgStr(slide, "captionBn")}
+                  placeholder={DEFAULT_HERO_TAGLINE}
+                  onChange={(e) => setSlide(index, { captionBn: e.target.value })}
+                  className="bg-white"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="button" variant="outline" size="sm" className="gap-1.5" disabled={slides.length >= 8} onClick={addSlide}>
+            <Plus className="size-3.5" aria-hidden /> স্লাইড যোগ করুন
+          </Button>
+          {slides.length >= 8 && <p className="text-xs text-muted-foreground">সর্বোচ্চ ৮টি স্লাইড রাখা যাবে।</p>}
+        </div>
       </div>
 
       <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-3">

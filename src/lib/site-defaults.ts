@@ -12,6 +12,9 @@ export const SITE_TAGLINE = "ঐক্য, সম্মান ও সহযো�
 export const SITE_DESCRIPTION =
   "ফল ব্যবসায়ীদের অধিকার, মর্যাদা ও পারস্পরিক সহযোগিতা নিশ্চিত করতে আমরা একসঙ্গে কাজ করছি।";
 
+/** Default slogan shown on every hero slide (per-slide captions may override). */
+export const DEFAULT_HERO_TAGLINE = "একতাই আমাদের শক্তি, সম্মানই আমাদের প্রতিশ্রুতি";
+
 export type NavItem = {
   href: string;
   label: string;

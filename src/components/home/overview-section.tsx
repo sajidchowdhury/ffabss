@@ -1,21 +1,19 @@
-import { Landmark, MapPin, Users } from "lucide-react";
+import { Landmark, MapPin } from "lucide-react";
 import { Reveal } from "@/components/site/reveal";
 import { toBn } from "@/lib/bangla";
 import type { SettingsMap } from "@/lib/settings";
 
 /**
  * Association overview strip (§S5) — heading and intro text from the section
- * config, with quick facts (established year, registered members, address)
- * resolved from site settings and live member counts.
+ * config, with quick facts (established year, address) resolved from site
+ * settings. Live member counts live in the dedicated stats band.
  */
 export function OverviewSection({
   config,
   settings,
-  memberCount,
 }: {
   config: Record<string, unknown>;
   settings: SettingsMap;
-  memberCount: number;
 }) {
   const heading = typeof config.heading === "string" && config.heading ? config.heading : "";
   const text = typeof config.text === "string" ? config.text : "";
@@ -27,7 +25,6 @@ export function OverviewSection({
   if (establishedYear) {
     facts.push({ icon: Landmark, label: "প্রতিষ্ঠাকাল", value: `${toBn(establishedYear)} সাল` });
   }
-  facts.push({ icon: Users, label: "নিবন্ধিত সদস্য", value: `${toBn(memberCount)} জন` });
   if (address) {
     facts.push({ icon: MapPin, label: "ঠিকানা", value: address });
   }
@@ -42,7 +39,7 @@ export function OverviewSection({
 
         {facts.length > 0 && (
           <Reveal delay={120}>
-            <dl className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <dl className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {facts.map((fact) => (
                 <div
                   key={fact.label}
