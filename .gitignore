@@ -60,9 +60,12 @@ db/*.db*
 # sandbox internal scripts
 .zscripts/
 
-# user uploads
+# user uploads (legacy location — files now live in /storage)
 public/uploads/
 !public/uploads/.gitkeep
+
+# persistent runtime uploads (served via /uploads/[...path] route handler)
+/storage/
 
 # misc internal
 mini-services/*/.env

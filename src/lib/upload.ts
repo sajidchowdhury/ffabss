@@ -1,8 +1,11 @@
 /**
  * Secure file uploads — PROJECT_PLAN.md §9.
  * Extension + MIME + magic-byte check; images ≤ 2MB (jpg/png/webp), PDF ≤ 5MB;
- * randomized filenames; stored under public/uploads/<folder>/ and registered
- * in the media table.
+ * randomized filenames; stored under storage/uploads/<folder>/ (a persistent,
+ * git-ignored directory OUTSIDE public/ so files survive rebuilds, redeploys
+ * and git clean operations) and registered in the media table. Files are
+ * served through the /uploads/[...path] route handler, which keeps the same
+ * public URL shape (/uploads/<folder>/<filename>) used everywhere in the DB.
  */
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
@@ -13,7 +16,10 @@ import { UPLOAD_FOLDERS, type UploadFolder } from "@/lib/upload-constants";
 export { UPLOAD_FOLDERS };
 export type { UploadFolder };
 
-export const UPLOAD_ROOT = path.join(process.cwd(), "public", "uploads");
+export const UPLOAD_ROOT = path.join(process.cwd(), "storage", "uploads");
+
+/** Pre-migration location (public/uploads) — kept so old files still resolve. */
+export const LEGACY_UPLOAD_ROOT = path.join(process.cwd(), "public", "uploads");
 
 const IMAGE_BYTES = 2 * 1024 * 1024; // 2MB
 const PDF_BYTES = 5 * 1024 * 1024; // 5MB
