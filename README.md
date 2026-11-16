@@ -50,6 +50,40 @@ Design system: Deep Forest Green `#1B4332`, Warm Gold `#C9A227`, Light Cream
 `#FAF7F0`. Bengali digits everywhere via `lib/bangla.ts`; all timestamps render
 in **Asia/Dhaka** time.
 
+## How it's built
+
+- **Routing** — two route groups: `src/app/(public)/` (public Bengali site)
+  and `src/app/admin/` (login + panel behind `src/proxy.ts`, Next.js 16's
+  middleware convention). Every data mutation goes through API routes under
+  `src/app/api/` — no server actions.
+- **Auth & RBAC** — login issues a JWT (HS256 via `jose`) in an httpOnly 8h
+  cookie. Authorization is enforced twice: `requireRole()`/`can()` on every
+  API route *and* the route-matrix in `proxy.ts`. Unknown records respond
+  with `notFound()` (data-dignity principle — no existence leaks).
+- **Validation & safety** — every endpoint parses input through zod schemas
+  (`src/lib/validation.ts`); rich text is server-side sanitized; uploads pass
+  extension + MIME + magic-number checks (images ≤ 2MB, PDF ≤ 5MB); login and
+  public forms are rate-limited.
+- **Settings** — key/value rows in `site_settings` (17 keys: branding,
+  contact, social, SEO) with a cached reader (`src/lib/settings.ts`) that is
+  invalidated on save, so header/footer/SEO update instantly.
+- **Uploads** — files live in `storage/uploads/<folder>/<uuid>.ext`
+  (outside `public/`, survives rebuilds/redeploys) and are served by the
+  `/uploads/[...path]` route handler with a folder whitelist, UUID filename
+  regex, immutable cache headers and a legacy `public/uploads` fallback.
+  The shared upload endpoint is `POST /api/admin/upload` (media library
+  records every file).
+- **Self-healing dev DB** — `bun run dev` triggers `predev`:
+  `prisma db push --skip-generate` + `scripts/ensure-seed.ts` (Node
+  `child_process.spawn`, no Bun-only types). If the SQLite file was wiped
+  (sandbox resets), the idempotent seed re-runs automatically.
+- **About sections guaranteed** — the six fixed about sections are seeded in
+  every environment (empty content in production) and `GET /api/admin/about`
+  self-heals any database missing them, so `/admin/about` is never blank.
+- **Design tokens & i18n** — Tailwind 4 theme tokens for the brand palette,
+  Bengali serif headings (`Noto Serif Bengali`) + body (`Hind Siliguri`),
+  `toBn()` digit helper, Asia/Dhaka timestamps.
+
 ## Quick start (local development)
 
 ```bash
@@ -57,6 +91,7 @@ bun install                 # install dependencies
 bun run db:push             # create/update SQLite schema
 bun run db:seed             # seed structure + নমুনা sample data
 bun run dev                 # http://localhost:3000
+                            # (predev: db push + ensure-seed self-heal)
 ```
 
 Default super admin: `admin@fabss.org.bd` / `Fabss@2025`
@@ -73,6 +108,25 @@ Default super admin: `admin@fabss.org.bd` / `Fabss@2025`
 | [docs/ADMIN_GUIDE_BN.md](docs/ADMIN_GUIDE_BN.md) | বাংলা অ্যাডমিন প্যানেল ম্যানুয়াল (সব প্যানেল) |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Production deploy, SSL, caching, env |
 | [docs/BACKUP.md](docs/BACKUP.md) | SQLite backup strategy + restore drill |
+| [docs/QUOTATION_BN.md](docs/QUOTATION_BN.md) | বাংলা কোটেশন — ওয়েবসাইট + অ্যাডমিন প্যানেল মূল্য তালিকা |
+| [docs/SALES_SCRIPT_BN.md](docs/SALES_SCRIPT_BN.md) | বাংলা সেলস কল স্ক্রিপ্ট — সমবায় সমিতি প্রচারাভিযান |
+
+## Business model (v1.1 — productization)
+
+The platform is now being offered to other ব্যবসায়ী/ফল আড়তদার সমবায় সমিতি
+across Bangladesh that lack a website:
+
+- **One-time build & setup fee** — ৩০,০০০ টাকা campaign price (full
+  feature-by-feature breakdown and Bangladesh-market justification in
+  [docs/QUOTATION_BN.md](docs/QUOTATION_BN.md)).
+- **Yearly domain + hosting fee** — ১০,০০০ টাকা/বছর (domain ২,০০০ + 4GB
+  hosting ৮,০০০), covering SSL, backups, monitoring, security patches and
+  minor content support.
+- **Campaign target** — 50 cooperatives in year one; call playbook, objection
+  handling, follow-up templates and KPI math in
+  [docs/SALES_SCRIPT_BN.md](docs/SALES_SCRIPT_BN.md).
+
+ffabss.com itself is the live reference/demo site for the sales team.
 
 ## Sample data policy
 
@@ -89,4 +143,8 @@ AI-generated placeholders, not photographs of real persons.
 ## Repository sessions
 
 Built session-by-session (S0–S15) per `PROJECT_PLAN.md` — each session's
-commit is pushed to `main`; the launch tag is `v1.0.0`.
+commit is pushed to `main`; the launch tag is `v1.0.0`. Post-launch hardening
+sessions delivered: complaint-attachment removal + production security
+hardening (`4a84b8b`), persistent upload storage (`1148239`), settings-driven
+admin branding + self-healing dev DB (`083c348`), and guaranteed about
+sections + Bun-type-free ensure-seed (`894e88d`).
