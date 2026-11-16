@@ -80,7 +80,17 @@ function NavItems({ role, collapsed, onNavigate }: { role: string; collapsed: bo
   );
 }
 
-function SidebarInner({ role, collapsed, onNavigate }: { role: string; collapsed: boolean; onNavigate?: () => void }) {
+function SidebarInner({
+  role,
+  collapsed,
+  shortName,
+  onNavigate,
+}: {
+  role: string;
+  collapsed: boolean;
+  shortName: string;
+  onNavigate?: () => void;
+}) {
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
       <div className="flex items-center gap-2.5 px-4 h-16 border-b border-sidebar-border shrink-0">
@@ -89,7 +99,7 @@ function SidebarInner({ role, collapsed, onNavigate }: { role: string; collapsed
         </span>
         {!collapsed && (
           <div className="leading-tight">
-            <p className="text-sm font-semibold">FABSS প্রশাসক</p>
+            <p className="text-sm font-semibold">{shortName} প্রশাসক</p>
             <p className="text-[11px] text-sidebar-foreground/60">ব্যবস্থাপনা প্যানেল</p>
           </div>
         )}
@@ -99,7 +109,17 @@ function SidebarInner({ role, collapsed, onNavigate }: { role: string; collapsed
   );
 }
 
-export function AdminShell({ user, children }: { user: ShellUser; children: React.ReactNode }) {
+export function AdminShell({
+  user,
+  shortName,
+  siteNameBn,
+  children,
+}: {
+  user: ShellUser;
+  shortName: string;
+  siteNameBn: string;
+  children: React.ReactNode;
+}) {
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -121,7 +141,7 @@ export function AdminShell({ user, children }: { user: ShellUser; children: Reac
           collapsed ? "w-[68px]" : "w-64",
         )}
       >
-        <SidebarInner role={user.role} collapsed={collapsed} />
+        <SidebarInner role={user.role} collapsed={collapsed} shortName={shortName} />
       </aside>
 
       {/* Topbar */}
@@ -145,11 +165,11 @@ export function AdminShell({ user, children }: { user: ShellUser; children: Reac
           <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
             <Sprout className="size-4" aria-hidden />
           </span>
-          <span className="text-sm font-semibold">FABSS প্রশাসক</span>
+          <span className="text-sm font-semibold">{shortName} প্রশাসক</span>
         </div>
 
         <div className="hidden lg:flex items-center gap-2 text-sm text-muted-foreground">
-          <span>ফল আড়তদার ব্যবসায়ী সমবায় সমিতি — ব্যবস্থাপনা সিস্টেম</span>
+          <span>{siteNameBn} — ব্যবস্থাপনা সিস্টেম</span>
         </div>
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
