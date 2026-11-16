@@ -57,6 +57,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ImageField } from "@/components/admin/image-field";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { toBn } from "@/lib/bangla";
 import { SECTION_CONFIG_SCHEMAS } from "@/lib/validation";
 
 type SectionRow = {
@@ -413,7 +414,7 @@ function SortableSectionCard({
               {dirty && <span className="ml-2 inline-block size-1.5 rounded-full bg-gold align-middle" title="অসংরক্ষিত পরিবর্তন আছে" aria-hidden />}
             </p>
             <p className="text-xs text-muted-foreground">
-              অবস্থান: {index + 1}/{total} · {section.isEnabled ? "হোমপেজে দেখা যাচ্ছে" : "লুকানো আছে"}
+              অবস্থান: {toBn(index + 1)}/{toBn(total)} · {section.isEnabled ? "হোমপেজে দেখা যাচ্ছে" : "লুকানো আছে"}
             </p>
           </div>
 
@@ -685,7 +686,7 @@ function ValuesEditor({ config, onField }: { config: Config; onField: (field: st
                 className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                 disabled={items.length <= 1}
                 onClick={() => onField("items", items.filter((_, idx) => idx !== index))}
-                aria-label={`মূল্যবোধ ${index + 1} মুছে ফেলুন`}
+                aria-label={`মূল্যবোধ ${toBn(index + 1)} মুছে ফেলুন`}
               >
                 <Trash2 className="size-4" aria-hidden />
               </Button>

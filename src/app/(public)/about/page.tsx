@@ -8,6 +8,7 @@ import Image from "next/image";
 import { Construction, FileDown } from "lucide-react";
 import { db } from "@/lib/db";
 import { buildPageMetadata } from "@/lib/seo";
+import { getPublicSiteConfig } from "@/lib/settings";
 import { toBn } from "@/lib/bangla";
 import { EmptyState } from "@/components/site/empty-state";
 import { PageHero } from "@/components/site/page-hero";

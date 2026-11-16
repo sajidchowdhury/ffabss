@@ -13,6 +13,7 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { firstZodError, noticePatchSchema, NOTICE_STATUS_LABELS_BN } from "@/lib/validation";
 import { getClientIp, logActivity } from "@/lib/activity";
+import { sanitizeRichText } from "@/lib/sanitize";
 
 export const runtime = "nodejs";
 
@@ -160,7 +161,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
       ...(d.slug !== undefined && { slug: d.slug }),
       ...(d.categoryId !== undefined && { categoryId: d.categoryId }),
       ...(d.excerpt !== undefined && { excerpt: d.excerpt || null }),
-      ...(d.content !== undefined && { content: d.content }),
+      ...(d.content !== undefined && { content: sanitizeRichText(d.content) }),
       ...(d.status !== undefined && { status: d.status }),
       ...(d.isPinned !== undefined && { isPinned: d.isPinned }),
       ...(d.isImportant !== undefined && { isImportant: d.isImportant }),

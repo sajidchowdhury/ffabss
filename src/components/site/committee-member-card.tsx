@@ -139,7 +139,7 @@ export function CommitteeMemberCard({ member, index }: { member: CommitteeCardMe
         </a>
       )}
       <BioDialog member={member} open={open} onOpenChange={setOpen} />
-      <span className="sr-only">{index + 1}</span>
+      <span className="sr-only">{toBn(index + 1)}</span>
     </div>
   );
 }

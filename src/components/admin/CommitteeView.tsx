@@ -418,7 +418,7 @@ function SortableCommitteeCard({
               {tenureLabel(committee.tenureStart, committee.tenureEnd)} · {committee.memberCount} জন সদস্য
             </p>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
             {committee.isCurrent ? (
               <Button type="button" variant="outline" size="sm" onClick={onArchive} disabled={busy}>
                 <Archive className="size-3.5" aria-hidden /> শেষ কমিটি হিসেবে সংরক্ষণ

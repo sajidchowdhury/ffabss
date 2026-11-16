@@ -43,7 +43,8 @@ export default async function PublicLayout({
         মূল কন্টেন্টে যান
       </a>
       <SiteHeader nameBn={cfg.nameBn} shortName={cfg.shortName} logoPath={cfg.logoPath} />
-      <main id="main-content" className="flex-1">
+      {/* tabIndex=-1 lets the skip link move real keyboard focus to main content */}
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         {children}
       </main>
       <SiteFooter config={cfg} />

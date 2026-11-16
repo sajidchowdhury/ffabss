@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { NOTICE_STATUS_LABELS_BN, NOTICE_STATUSES, type NoticeStatus } from "@/lib/validation";
-import { formatBnDateTime } from "@/lib/bangla";
+import { formatBnDateTime, toBn } from "@/lib/bangla";
 import {
   Archive,
   ChevronLeft,
@@ -223,7 +223,7 @@ export function NoticesView() {
       </div>
 
       <p className="text-sm text-muted-foreground">
-        মোট <strong className="font-bold text-foreground">{data.total}</strong>টি নোটিশ পাওয়া গেছে
+        মোট <strong className="font-bold text-foreground">{toBn(data.total)}</strong>টি নোটিশ পাওয়া গেছে
       </p>
 
       {notices.length === 0 ? (
@@ -359,7 +359,7 @@ export function NoticesView() {
             <ChevronLeft className="size-4" aria-hidden /> পূর্ববর্তী
           </Button>
           <span className="px-3 text-sm font-medium text-muted-foreground">
-            পৃষ্ঠা {page} / {totalPages}
+            পৃষ্ঠা {toBn(page)} / {toBn(totalPages)}
           </span>
           <Button
             variant="outline"

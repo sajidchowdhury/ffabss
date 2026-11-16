@@ -13,6 +13,7 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { firstZodError, noticeCreateSchema, noticesQuerySchema, generateNoticeSlug } from "@/lib/validation";
 import { getClientIp, logActivity } from "@/lib/activity";
+import { sanitizeRichText } from "@/lib/sanitize";
 
 export const runtime = "nodejs";
 
@@ -164,7 +165,7 @@ export async function POST(req: NextRequest) {
       slug,
       categoryId: d.categoryId,
       excerpt: d.excerpt || null,
-      content: d.content,
+      content: sanitizeRichText(d.content),
       status: d.status,
       isPinned: d.isPinned,
       isImportant: d.isImportant,
