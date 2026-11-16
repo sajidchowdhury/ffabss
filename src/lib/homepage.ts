@@ -4,6 +4,7 @@
  */
 import { db } from "@/lib/db";
 import { toEnDigits } from "@/lib/bangla";
+import { publishedNowWhere } from "@/lib/notices-public";
 import type { SettingsMap } from "@/lib/settings";
 
 export type HomepageSectionRow = {
@@ -51,7 +52,7 @@ export async function getHomeStats(): Promise<HomeStats> {
   const [members, committee, notices] = await Promise.all([
     db.member.count(),
     db.committeeMember.count({ where: { committee: { isCurrent: true } } }),
-    db.notice.count({ where: { status: "PUBLISHED", publishAt: { lte: new Date() } } }),
+    db.notice.count({ where: publishedNowWhere() }),
   ]);
   return { members, committee, notices };
 }
@@ -166,7 +167,7 @@ export type NoticePreviewData = {
 /** Latest published notices for the homepage preview. */
 export async function getLatestNotices(limit: number): Promise<NoticePreviewData[]> {
   const notices = await db.notice.findMany({
-    where: { status: "PUBLISHED", publishAt: { lte: new Date() } },
+    where: publishedNowWhere(),
     orderBy: [{ isPinned: "desc" }, { publishAt: "desc" }],
     take: limit,
     select: { slug: true, titleBn: true, excerpt: true, isPinned: true, publishAt: true, createdAt: true },

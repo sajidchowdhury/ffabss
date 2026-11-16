@@ -62,8 +62,15 @@ export type PublicNoticeDetail = {
   attachments: PublicNoticeAttachment[];
 };
 
-function publishedNowWhere(): Prisma.NoticeWhereInput {
-  return { status: "PUBLISHED", publishAt: { lte: new Date() } };
+/**
+ * The public visibility gate (§S11): PUBLISHED and live. A null publishAt
+ * goes live immediately (S11 admin semantic), a future date stays scheduled.
+ */
+export function publishedNowWhere(): Prisma.NoticeWhereInput {
+  return {
+    status: "PUBLISHED",
+    OR: [{ publishAt: null }, { publishAt: { lte: new Date() } }],
+  };
 }
 
 // ─── Category chips (published counts) ─────────────────────────────────────

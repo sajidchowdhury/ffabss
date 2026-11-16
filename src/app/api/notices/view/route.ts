@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/activity";
+import { publishedNowWhere } from "@/lib/notices-public";
 
 export const runtime = "nodejs";
 
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
 
   // Only publicly visible notices can accumulate views.
   const notice = await db.notice.findFirst({
-    where: { slug, status: "PUBLISHED", publishAt: { lte: new Date() } },
+    where: { slug, ...publishedNowWhere() },
     select: { id: true },
   });
   if (!notice) {

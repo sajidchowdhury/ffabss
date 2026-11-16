@@ -1,5 +1,8 @@
 const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
 
+/** All public-facing timestamps render in Bangladesh time (§S15 sweep). */
+export const SITE_TIME_ZONE = "Asia/Dhaka";
+
 export const BN_MONTHS = [
   "জানুয়ারি",
   "ফেব্রুয়ারি",
@@ -40,25 +43,44 @@ export function formatBnBytes(bytes: number): string {
   return `${toBn(bytes)} বাইট`;
 }
 
-/** Format a date as "১৫ নভেম্বর ২০২৫" */
+/** Resolve a date's wall-clock parts in the site timezone (Asia/Dhaka). */
+function dhakaParts(date: Date): { day: number; monthIndex: number; year: number; hour: number; minute: number } {
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: SITE_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const parts = Object.fromEntries(fmt.formatToParts(date).map((p) => [p.type, p.value]));
+  return {
+    day: Number(parts.day),
+    monthIndex: Number(parts.month) - 1,
+    year: Number(parts.year),
+    hour: Number(parts.hour),
+    minute: Number(parts.minute),
+  };
+}
+
+/** Format a date as "১৫ নভেম্বর ২০২৫" (Asia/Dhaka) */
 export function formatBnDate(value: Date | string | number): string {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return `${toBn(date.getDate())} ${BN_MONTHS[date.getMonth()]} ${toBn(
-    date.getFullYear()
-  )}`;
+  const { day, monthIndex, year } = dhakaParts(date);
+  return `${toBn(day)} ${BN_MONTHS[monthIndex]} ${toBn(year)}`;
 }
 
-/** Format a date with a Bengali day-part, e.g. "১৫ নভেম্বর ২০২৫, বিকাল ০৪:৩০" */
+/** Format a date with a Bengali day-part, e.g. "১৫ নভেম্বর ২০২৫, বিকাল ০৪:৩০" (Asia/Dhaka) */
 export function formatBnDateTime(value: Date | string | number): string {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "";
 
-  const hour = date.getHours();
+  const { hour, minute } = dhakaParts(date);
   const dayPart =
     hour < 4 ? "রাত" : hour < 6 ? "ভোর" : hour < 12 ? "সকাল" : hour < 16 ? "দুপুর" : hour < 18 ? "বিকাল" : hour < 20 ? "সন্ধ্যা" : "রাত";
   const hour12 = hour % 12 === 0 ? 12 : hour % 12;
-  const minutes = String(date.getMinutes()).padStart(2, "0");
 
-  return `${formatBnDate(date)}, ${dayPart} ${toBn(hour12)}:${toBn(minutes)}`;
+  return `${formatBnDate(date)}, ${dayPart} ${toBn(hour12)}:${toBn(minute)}`;
 }

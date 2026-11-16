@@ -5,6 +5,7 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
 import { SITE_URL } from "@/lib/seo";
+import { publishedNowWhere } from "@/lib/notices-public";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const [notices, members] = await Promise.all([
       db.notice.findMany({
-        where: { status: "PUBLISHED" },
+        where: publishedNowWhere(),
         select: { slug: true, updatedAt: true },
         orderBy: { updatedAt: "desc" },
         take: 500,

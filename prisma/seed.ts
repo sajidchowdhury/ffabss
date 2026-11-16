@@ -203,6 +203,11 @@ const PLACEHOLDER_CONTENT = "[প্রকৃত তথ্য প্রশাস
 async function main() {
   console.log("🌱 Seeding FABSS database…");
 
+  // Production policy (§S15): production seed = structure + admin user only.
+  // Enable with --production flag or SEED_PRODUCTION=1 — skips every নমুনা
+  // sample block (about placeholders, members, committees, notices, complaints).
+  const PRODUCTION = process.argv.includes("--production") || process.env.SEED_PRODUCTION === "1";
+
   // 1. Site settings
   for (const s of SITE_SETTINGS) {
     await db.siteSetting.upsert({
@@ -245,15 +250,17 @@ async function main() {
   }
   console.log(`  ✓ homepage_sections: ${HOMEPAGE_SECTIONS.length}`);
 
-  // 5. About sections (placeholders, unpublished)
-  for (const a of ABOUT_SECTIONS) {
-    await db.aboutSection.upsert({
-      where: { slug: a.slug },
-      update: { titleBn: a.titleBn, sortOrder: a.sortOrder },
-      create: { ...a, content: PLACEHOLDER_CONTENT, isPublished: false },
-    });
+  // 5. About sections (placeholders, unpublished — sample; skipped in production)
+  if (!PRODUCTION) {
+    for (const a of ABOUT_SECTIONS) {
+      await db.aboutSection.upsert({
+        where: { slug: a.slug },
+        update: { titleBn: a.titleBn, sortOrder: a.sortOrder },
+        create: { ...a, content: PLACEHOLDER_CONTENT, isPublished: false },
+      });
+    }
+    console.log(`  ✓ about_sections: ${ABOUT_SECTIONS.length} (placeholders, unpublished)`);
   }
-  console.log(`  ✓ about_sections: ${ABOUT_SECTIONS.length} (placeholders, unpublished)`);
 
   // 6. Super Admin
   const adminEmail = (process.env.SEED_ADMIN_EMAIL ?? "admin@fabss.org.bd").toLowerCase();
@@ -272,6 +279,34 @@ async function main() {
   });
   console.log(`  ✓ super admin: ${adminEmail}`);
 
+  if (PRODUCTION) {
+    console.log("  (production mode — sample data skipped: about/members/committee/notices/complaints)");
+  } else {
+    await seedSampleData();
+  }
+
+  // Final counts
+  const counts = {
+    users: await db.user.count(),
+    settings: await db.siteSetting.count(),
+    homepageSections: await db.homepageSection.count(),
+    members: await db.member.count(),
+    committeeMembers: await db.committeeMember.count(),
+    notices: await db.notice.count(),
+    complaints: await db.complaint.count(),
+    aboutSections: await db.aboutSection.count(),
+  };
+  console.log("✅ Seed complete:", counts);
+  console.log(`   Super Admin → email: ${adminEmail}  password: (from SEED_ADMIN_PASSWORD or default — shown once)`);
+  if (!process.env.SEED_ADMIN_PASSWORD) console.log(`   ⚠ Default password used: ${adminPassword} — প্রোডাকশনে অবশ্যই পরিবর্তন করুন।`);
+  void superAdmin;
+}
+
+/**
+ * Blocks 7–10: নমুনা sample data — development/demo environments only.
+ * Never runs with --production (§S15 seed policy).
+ */
+async function seedSampleData(): Promise<void> {
   // 7. Sample members (clearly labeled নমুনা) — varied visibility flags so the
   //    public profile page (§S10) demonstrates contact-gating out of the box.
   const mixedCat = await db.memberCategory.findUnique({ where: { nameBn: "মিশ্র ফল আড়ত" } });
@@ -646,23 +681,6 @@ async function main() {
     });
   }
   console.log(`  ✓ sample complaints: ${sampleComplaints.length} (নমুনা লেবেলসহ, প্রতিটি অবস্থার ইতিহাসসহ)`);
-
-
-  // Final counts
-  const counts = {
-    users: await db.user.count(),
-    settings: await db.siteSetting.count(),
-    homepageSections: await db.homepageSection.count(),
-    members: await db.member.count(),
-    committeeMembers: await db.committeeMember.count(),
-    notices: await db.notice.count(),
-    complaints: await db.complaint.count(),
-    aboutSections: await db.aboutSection.count(),
-  };
-  console.log("✅ Seed complete:", counts);
-  console.log(`   Super Admin → email: ${adminEmail}  password: (from SEED_ADMIN_PASSWORD or default — shown once)`);
-  if (!process.env.SEED_ADMIN_PASSWORD) console.log(`   ⚠ Default password used: ${adminPassword} — প্রোডাকশনে অবশ্যই পরিবর্তন করুন।`);
-  void superAdmin;
 }
 
 main()
