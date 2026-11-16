@@ -72,3 +72,6 @@ mini-services/*/.env
 
 # scratch dir for browser/tool artifacts
 tool-results/
+
+# sandbox paste/tool drop dir (chat file uploads)
+/upload/

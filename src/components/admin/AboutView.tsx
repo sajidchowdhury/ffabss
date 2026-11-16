@@ -343,6 +343,14 @@ export function AboutView() {
         </p>
       </header>
 
+      {ordered.length === 0 ? (
+        <Alert>
+          <AlertDescription>
+            এখনো কোনো সেকশন যুক্ত হয়নি — পৃষ্ঠাটি রিফ্রেশ করলে ডিফল্ট ছয়টি সেকশন (পরিচিতি, ইতিহাস, লক্ষ্য ও উদ্দেশ্য,
+            কার্যক্রম, গঠনতন্ত্র, ভবিষ্যৎ পরিকল্পনা) স্বয়ংক্রিয়ভাবে যুক্ত হয়ে যাবে।
+          </AlertDescription>
+        </Alert>
+      ) : (
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={ordered.map((s) => s.slug)} strategy={verticalListSortingStrategy}>
           <div className="space-y-3">
@@ -387,6 +395,7 @@ export function AboutView() {
           </div>
         </SortableContext>
       </DndContext>
+      )}
     </div>
   );
 }

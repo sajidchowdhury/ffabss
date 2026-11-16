@@ -8,6 +8,7 @@
  */
 import { PrismaClient } from "@prisma/client";
 import { hash } from "bcryptjs";
+import { ABOUT_SECTION_DEFAULTS } from "../src/lib/about-defaults";
 
 const db = new PrismaClient();
 
@@ -194,14 +195,8 @@ const HOMEPAGE_SECTIONS = [
 ];
 
 // ─── About sections (placeholder content, unpublished) ─────────────────────
-const ABOUT_SECTIONS = [
-  { slug: "introduction", titleBn: "পরিচিতি", sortOrder: 1 },
-  { slug: "history", titleBn: "আমাদের ইতিহাস", sortOrder: 2 },
-  { slug: "objectives", titleBn: "লক্ষ্য ও উদ্দেশ্য", sortOrder: 3 },
-  { slug: "activities", titleBn: "কার্যক্রম", sortOrder: 4 },
-  { slug: "constitution", titleBn: "গঠনতন্ত্র", sortOrder: 5 },
-  { slug: "future_plan", titleBn: "ভবিষ্যৎ পরিকল্পনা", sortOrder: 6 },
-];
+// (About-section definitions live in src/lib/about-defaults.ts — shared with
+// the admin API self-heal so the rows always exist in every environment.)
 
 const PLACEHOLDER_CONTENT = "[প্রকৃত তথ্য প্রশাসক কর্তৃক যোগ করা হবে]";
 
@@ -269,17 +264,29 @@ async function main() {
   }
   console.log(`  ✓ homepage_sections: ${HOMEPAGE_SECTIONS.length}`);
 
-  // 5. About sections (placeholders, unpublished — sample; skipped in production)
-  if (!PRODUCTION) {
-    for (const a of ABOUT_SECTIONS) {
-      await db.aboutSection.upsert({
-        where: { slug: a.slug },
-        update: { titleBn: a.titleBn, sortOrder: a.sortOrder },
-        create: { ...a, content: PLACEHOLDER_CONTENT, isPublished: false },
-      });
-    }
-    console.log(`  ✓ about_sections: ${ABOUT_SECTIONS.length} (placeholders, unpublished)`);
+  // 5. About sections — ALWAYS created, in production too. The §8.2 editor
+  //    can only edit existing slug-keyed rows; skipping production left a
+  //    fresh database with an empty editor and no way to set up about
+  //    content. Production rows ship with empty content (no invented facts,
+  //    §2.3 data dignity); development gets the labeled placeholder.
+  //    Re-seeding only touches missing rows / sort order — admin-customized
+  //    titles and content are never overwritten.
+  for (const a of ABOUT_SECTION_DEFAULTS) {
+    await db.aboutSection.upsert({
+      where: { slug: a.slug },
+      update: { sortOrder: a.sortOrder },
+      create: {
+        slug: a.slug,
+        titleBn: a.titleBn,
+        sortOrder: a.sortOrder,
+        content: PRODUCTION ? "" : PLACEHOLDER_CONTENT,
+        isPublished: false,
+      },
+    });
   }
+  console.log(
+    `  ✓ about_sections: ${ABOUT_SECTION_DEFAULTS.length}${PRODUCTION ? " (empty, unpublished)" : " (placeholders, unpublished)"}`,
+  );
 
   // 6. Super Admin
   const passwordHash = await hash(adminPassword, 10);
