@@ -12,6 +12,7 @@ import { requireRole } from "@/lib/auth";
 import { firstZodError } from "@/lib/validation";
 import { accountEntriesQueryWithTypeSchema, accountEntryCreateWithTypeSchema } from "@/lib/validation-accounts";
 import { nextVoucherNo, serializeAccountEntry, PAYMENT_MODE_LABELS_BN } from "@/lib/accounts";
+import { stripHtml } from "@/lib/sanitize";
 import { getClientIp, logActivity } from "@/lib/activity";
 
 export const runtime = "nodejs";
@@ -137,7 +138,7 @@ export async function POST(req: NextRequest) {
           subHeadId: subHead?.id ?? null,
           amount: parsed.data.amount,
           entryDate: parsed.data.entryDate,
-          remarks: parsed.data.remarks ?? "",
+          remarks: stripHtml(parsed.data.remarks ?? ""),
           paymentMode: parsed.data.paymentMode,
           createdById: session.uid,
         },

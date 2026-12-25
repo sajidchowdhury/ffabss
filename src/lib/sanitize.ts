@@ -68,3 +68,15 @@ export function sanitizeRichText(input: string): string {
 
   return out.trim();
 }
+
+/**
+ * Plain-text fields (remarks, notes) — remove HTML tags and collapse runs of
+ * whitespace. React escapes text at render time too; this is the at-rest guard.
+ */
+export function stripHtml(input: string): string {
+  if (!input) return "";
+  return input
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}

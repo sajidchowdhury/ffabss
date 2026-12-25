@@ -10,6 +10,7 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { accountEntryPatchSchema, firstZodError } from "@/lib/validation";
 import { serializeAccountEntry } from "@/lib/accounts";
+import { stripHtml } from "@/lib/sanitize";
 import { getClientIp, logActivity } from "@/lib/activity";
 
 export const runtime = "nodejs";
@@ -134,7 +135,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
       subHeadId: newSubHeadId,
       amount: parsed.data.amount ?? existing.amount,
       entryDate: parsed.data.entryDate ?? existing.entryDate,
-      remarks: parsed.data.remarks ?? existing.remarks,
+      remarks: parsed.data.remarks !== undefined ? stripHtml(parsed.data.remarks) : existing.remarks,
       paymentMode: parsed.data.paymentMode ?? existing.paymentMode,
     },
     include: entryInclude,
