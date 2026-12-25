@@ -6,6 +6,7 @@
  * sub-heads or entries), Bengali counts and activity logging on the server.
  */
 import { useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -241,6 +242,9 @@ export function AccountHeadsView() {
                     </TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-1">
+                        <Button asChild variant="outline" size="sm">
+                          <Link href={`/admin/accounts/heads/${head.id}`}>সাব-হেড</Link>
+                        </Button>
                         <Button variant="ghost" size="icon" onClick={() => openEdit(head)} aria-label="সম্পাদনা">
                           <Pencil className="size-4" aria-hidden />
                         </Button>
