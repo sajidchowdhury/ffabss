@@ -31,6 +31,8 @@ model User {
   activityLogs       ActivityLog[]
   statusChanges      ComplaintStatusHistory[]
   assignedComplaints Complaint[]              @relation("ComplaintAssignee")
+  accountEntriesCreated AccountEntry[]       @relation("AccountEntryCreator")
+  accountEntriesDeleted AccountEntry[]       @relation("AccountEntryDeleter")
 
   @@map("users")
 }
@@ -56,7 +58,7 @@ model ActivityLog {
 // ─── Site Settings & Media ─────────────────────────────────────────────────
 
 /// Key/value store.
-/// group: general | branding | contact | social | seo
+/// group: general | branding | contact | social | seo | accounts
 /// type:  text | textarea | image | number | bool
 model SiteSetting {
   key       String @id
@@ -328,4 +330,79 @@ model ComplaintStatusHistory {
 
   @@index([complaintId])
   @@map("complaint_status_histories")
+}
+
+// ─── Accounting (admin-only) ───────────────────────────────────────────────
+
+/// Income or expense head.
+/// type: INCOME | EXPENSE
+model AccountHead {
+  id          Int      @id @default(autoincrement())
+  type        String
+  nameBn      String
+  code        String?
+  description String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  subHeads AccountSubHead[]
+  entries   AccountEntry[]
+
+  @@unique([type, nameBn])
+  @@index([type, isActive, sortOrder])
+  @@map("account_heads")
+}
+
+/// Sub-head under an AccountHead.
+model AccountSubHead {
+  id          Int      @id @default(autoincrement())
+  headId      Int
+  nameBn      String
+  code        String?
+  description String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  head    AccountHead     @relation(fields: [headId], references: [id], onDelete: Restrict)
+  entries AccountEntry[]
+
+  @@unique([headId, nameBn])
+  @@index([headId, isActive, sortOrder])
+  @@map("account_sub_heads")
+}
+
+/// Income or expense voucher.
+/// type: INCOME | EXPENSE (copied from head at creation).
+/// entryDate: YYYY-MM-DD text; never in the future.
+/// paymentMode: CASH | BANK | BKASH.
+model AccountEntry {
+  id          Int      @id @default(autoincrement())
+  voucherNo   String   @unique
+  type        String
+  headId      Int
+  subHeadId   Int?
+  amount      Decimal
+  entryDate   String
+  remarks     String?
+  paymentMode String
+  createdById Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+  deletedById Int?
+
+  head      AccountHead     @relation(fields: [headId], references: [id], onDelete: Restrict)
+  subHead   AccountSubHead? @relation(fields: [subHeadId], references: [id], onDelete: Restrict)
+  createdBy User?           @relation("AccountEntryCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  deletedBy User?           @relation("AccountEntryDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
+
+  @@index([entryDate])
+  @@index([type, entryDate])
+  @@index([headId, entryDate])
+  @@index([paymentMode, entryDate])
+  @@map("account_entries")
 }

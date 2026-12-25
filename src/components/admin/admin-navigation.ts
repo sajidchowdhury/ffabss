@@ -4,6 +4,8 @@
  * as "শীঘ্রৈ" (coming soon) placeholders that cannot be clicked.
  */
 import {
+  ArrowDownLeft,
+  ArrowUpRight,
   BadgeCheck,
   BadgePlus,
   FolderDown,
@@ -20,6 +22,7 @@ import {
   Tags,
   UserCog,
   UsersRound,
+  Wallet,
   Wrench,
   type LucideIcon,
 } from "lucide-react";
@@ -85,6 +88,17 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: "সকল অভিযোগ", href: "/admin/complaints", icon: MessageSquareWarning, capability: "complaints", ready: true },
       { label: "নতুন অভিযোগ", href: "/admin/complaints?status=NEW", icon: MessageSquarePlus, capability: "complaints", ready: true },
       { label: "সমাধান হয়েছে", href: "/admin/complaints?status=RESOLVED", icon: BadgeCheck, capability: "complaints", ready: true },
+    ],
+  },
+  {
+    title: "হিসাবরক্ষণ",
+    items: [
+      { label: "হিসাবের সারসংক্ষেপ", href: "/admin/accounts", icon: Wallet, capability: "accounts", ready: true },
+      { label: "খাত ব্যবস্থাপনা", href: "/admin/accounts/heads", icon: ListTree, capability: "accounts", ready: false },
+      { label: "আয়", href: "/admin/accounts/income", icon: ArrowDownLeft, capability: "accounts", ready: false },
+      { label: "ব্যয়", href: "/admin/accounts/expense", icon: ArrowUpRight, capability: "accounts", ready: false },
+      { label: "প্রতিবেদন", href: "/admin/accounts/report", icon: ScrollText, capability: "accounts", ready: false },
+      { label: "হিসাব সেটিংস", href: "/admin/accounts/settings", icon: Settings2, capability: "accounts", ready: false },
     ],
   },
   {

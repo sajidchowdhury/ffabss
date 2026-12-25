@@ -25,6 +25,7 @@ export const CAPABILITIES = {
   complaints: ["SUPER_ADMIN", "ADMIN", "COMPLAINT_MANAGER"],
   media: ROLES,
   settings: ["SUPER_ADMIN", "ADMIN"],
+  accounts: ["SUPER_ADMIN", "ADMIN"],
   users: ["SUPER_ADMIN"],
   logs: ["SUPER_ADMIN", "ADMIN"],
 } satisfies Record<string, readonly Role[]>;

@@ -43,6 +43,17 @@ export function formatBnBytes(bytes: number): string {
   return `${toBn(bytes)} বাইট`;
 }
 
+/** Format a taka amount with Bengali digits and two decimals, e.g. ৳ ১,২৩৪.৫০. */
+export function formatTaka(amount: number | string): string {
+  const value = typeof amount === "number" ? amount : Number(amount);
+  if (!Number.isFinite(value)) return "৳ ০.০০";
+  const formatted = new Intl.NumberFormat("bn-BD", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value);
+  return `৳ ${toBn(formatted)}`;
+}
+
 /** Resolve a date's wall-clock parts in the site timezone (Asia/Dhaka). */
 function dhakaParts(date: Date): { day: number; monthIndex: number; year: number; hour: number; minute: number } {
   const fmt = new Intl.DateTimeFormat("en-GB", {
