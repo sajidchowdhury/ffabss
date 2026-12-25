@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatBnDateOnly, formatTaka, todayIsoInDhaka } from "@/lib/bangla";
 import { cn } from "@/lib/utils";
-import { Loader2 } from "lucide-react";
+import { Loader2, Printer } from "lucide-react";
 
 type ModeReport = {
   mode: string;
@@ -70,13 +70,20 @@ function SummaryCard({ label, value, tone }: { label: string; value: string; ton
   );
 }
 
-export function AccountReportView() {
-  const initial = monthRange();
+export function AccountReportView({
+  initialFrom,
+  initialTo,
+}: {
+  initialFrom?: string;
+  initialTo?: string;
+} = {}) {
+  const initial =
+    initialFrom && initialTo ? { from: initialFrom, to: initialTo } : monthRange();
   const [from, setFrom] = useState(initial.from);
   const [to, setTo] = useState(initial.to);
   const [draftFrom, setDraftFrom] = useState(initial.from);
   const [draftTo, setDraftTo] = useState(initial.to);
-  const [preset, setPreset] = useState<Preset>("month");
+  const [preset, setPreset] = useState<Preset>(initialFrom && initialTo ? "custom" : "month");
   const [dateError, setDateError] = useState<string | null>(null);
 
   const { data, isLoading, isError } = useQuery<ReportResponse>({
@@ -162,9 +169,16 @@ export function AccountReportView() {
           <Button variant={preset === "custom" ? "default" : "outline"} size="sm" onClick={() => setPreset("custom")}>
             কাস্টম
           </Button>
-          <Button asChild variant="link" size="sm" className="ml-auto">
-            <Link href="/admin/accounts/settings">সেটিংস বদলান</Link>
-          </Button>
+          <div className="ml-auto flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/admin/accounts/report/print?from=${from}&to=${to}`}>
+                <Printer className="size-4" aria-hidden /> প্রিন্ট
+              </Link>
+            </Button>
+            <Button asChild variant="link" size="sm">
+              <Link href="/admin/accounts/settings">সেটিংস বদলান</Link>
+            </Button>
+          </div>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
