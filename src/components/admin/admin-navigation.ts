@@ -97,8 +97,8 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: "খাত ব্যবস্থাপনা", href: "/admin/accounts/heads", icon: ListTree, capability: "accounts", ready: true },
       { label: "আয়", href: "/admin/accounts/income", icon: ArrowDownLeft, capability: "accounts", ready: true },
       { label: "ব্যয়", href: "/admin/accounts/expense", icon: ArrowUpRight, capability: "accounts", ready: true },
-      { label: "প্রতিবেদন", href: "/admin/accounts/report", icon: ScrollText, capability: "accounts", ready: false },
-      { label: "হিসাব সেটিংস", href: "/admin/accounts/settings", icon: Settings2, capability: "accounts", ready: false },
+      { label: "প্রতিবেদন", href: "/admin/accounts/report", icon: ScrollText, capability: "accounts", ready: true },
+      { label: "হিসাব সেটিংস", href: "/admin/accounts/settings", icon: Settings2, capability: "accounts", ready: true },
     ],
   },
   {
