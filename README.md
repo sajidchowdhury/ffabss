@@ -30,6 +30,8 @@ A complete association platform in one Next.js app:
 - Homepage section engine, leader messages, About sections, site settings
   (branding/contact/social/SEO)
 - Committee, positions and member management with import/export
+- Accounting (admin-only): income/expense heads and sub-heads, voucher entry,
+  date-wise report, per-mode opening/closing balance and A4 print
 - Notice CRUD with attachments, scheduling and status workflow
 - Private complaint center with status history and assignees
 - Media library, admin user management, activity logs

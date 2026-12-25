@@ -229,3 +229,72 @@
   font-family: var(--font-noto-serif), serif;
   color: var(--primary);
 }
+
+/* ─── Printable accounting report (A4 portrait) ─── */
+.account-print {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  .account-print-no-print {
+    display: none !important;
+  }
+
+  .account-print {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+    font-family: var(--font-hind), "Noto Sans Bengali", sans-serif;
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+
+  .account-print table {
+    width: 100% !important;
+    border-collapse: collapse;
+  }
+
+  .account-print thead {
+    display: table-header-group;
+  }
+
+  .account-print tfoot {
+    display: table-footer-group;
+  }
+
+  .account-print tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .account-print h1,
+  .account-print h2,
+  .account-print h3 {
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+
+  .account-print .print-avoid-break {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .account-print .print-signatures {
+    page-break-inside: avoid;
+    break-inside: avoid;
+    margin-top: 18mm;
+  }
+}

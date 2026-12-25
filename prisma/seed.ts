@@ -52,6 +52,28 @@ const SITE_SETTINGS: SettingRow[] = [
     sortOrder: 2,
   },
   { key: "og_image", value: "/images/hero-market.jpg", group: "seo", type: "image", labelBn: "OG ইমেজ", sortOrder: 3 },
+  // accounts — per-mode opening balances, edited from the accounting settings page
+  { key: "accounts_opening_cash", value: "0", group: "accounts", type: "number", labelBn: "নগদ প্রারম্ভিক ব্যালেন্স", sortOrder: 1 },
+  { key: "accounts_opening_bank", value: "0", group: "accounts", type: "number", labelBn: "ব্যাংক প্রারম্ভিক ব্যালেন্স", sortOrder: 2 },
+  { key: "accounts_opening_bkash", value: "0", group: "accounts", type: "number", labelBn: "বিকাশ প্রারম্ভিক ব্যালেন্স", sortOrder: 3 },
+  { key: "accounts_opening_date", value: "", group: "accounts", type: "text", labelBn: "হিসাব শুরুর তারিখ", sortOrder: 4 },
+];
+
+// ─── Accounting starter heads ──────────────────────────────────────────────
+// Structure, not sample data: every environment gets the same starter set and
+// administrators can rename/deactivate it. Upserts never overwrite edits.
+type AccountHeadRow = { type: "INCOME" | "EXPENSE"; nameBn: string; sortOrder: number };
+
+const ACCOUNT_HEADS: AccountHeadRow[] = [
+  { type: "INCOME", nameBn: "সদস্য চাঁদা", sortOrder: 1 },
+  { type: "INCOME", nameBn: "দান/অনুদান", sortOrder: 2 },
+  { type: "INCOME", nameBn: "অন্যান্য আয়", sortOrder: 3 },
+  { type: "EXPENSE", nameBn: "বেতন/পারিশ্রমিক", sortOrder: 1 },
+  { type: "EXPENSE", nameBn: "অফিস ভাড়া", sortOrder: 2 },
+  { type: "EXPENSE", nameBn: "বিদ্যুৎ/গ্যাস/পানি", sortOrder: 3 },
+  { type: "EXPENSE", nameBn: "যাতায়াত", sortOrder: 4 },
+  { type: "EXPENSE", nameBn: "মেরামত/রক্ষণাবেক্ষণ", sortOrder: 5 },
+  { type: "EXPENSE", nameBn: "অন্যান্য ব্যয়", sortOrder: 6 },
 ];
 
 // ─── Category defaults ─────────────────────────────────────────────────────
@@ -231,6 +253,17 @@ async function main() {
     });
   }
   console.log(`  ✓ site_settings: ${SITE_SETTINGS.length}`);
+
+  // 1b. Accounting starter heads — structure, fully editable. The same starter
+  //     set is created in production; sample data below stays development-only.
+  for (const head of ACCOUNT_HEADS) {
+    await db.accountHead.upsert({
+      where: { type_nameBn: { type: head.type, nameBn: head.nameBn } },
+      update: {},
+      create: { type: head.type, nameBn: head.nameBn, sortOrder: head.sortOrder, isActive: true },
+    });
+  }
+  console.log(`  ✓ account_heads: ${ACCOUNT_HEADS.length}`);
 
   // 2. Categories
   for (const [i, name] of NOTICE_CATEGORIES.entries()) {
@@ -530,7 +563,7 @@ async function seedSampleData(): Promise<void> {
   console.log("  ✓ sample notices: 2 (PUBLISHED)");
 
   // 9b. Workflow sample notices (§S11 acceptance demonstration) — draft,
-  //     scheduled (future publishAt), important + archived. Clearly নমুনা.
+  //     scheduled (future publishAt), important + archived. Clearly নমুনা।
   const electionCat = await db.noticeCategory.findFirst({ where: { nameBn: "নির্বাচন" } }) ?? meetingCat;
   const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
   await db.notice.upsert({
@@ -601,7 +634,7 @@ async function seedSampleData(): Promise<void> {
       categoryId: memberCat?.id ?? 1,
       excerpt: "এই নোটিশটি আর্কাইভ করা হয়েছে — রেকর্ড সংরক্ষিত থাকে, পাবলিক বোর্ডে দেখা যায় না।",
       content:
-        "এটি একটি নমুনা সংরক্ষিত নোটিশ।\n\nআর্কাইভ করা নোটিশ রেকর্ড হিসেবে প্রশাসক প্যানেলে থেকে যায়, কিন্তু পাবলিক বোর্ড থেকে সরে যায়।",
+        "এটি একটি নমুনা সংরক্ষিত নোটিশ।\n\nআর্কাইভ করা নোটিশ রেকর্ড হিসেবে প্রশাসক প্যানেলে থাকে যায়, কিন্তু পাবলিক বোর্ড থেকে সরে যায়।",
       status: "ARCHIVED",
       publishAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
     },

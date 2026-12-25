@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { UPLOAD_FOLDERS } from "@/lib/upload-constants";
 import { ROLES } from "@/lib/rbac";
-import { toEnDigits } from "@/lib/bangla";
+import { toEnDigits, isValidIsoDate, todayIsoInDhaka } from "@/lib/bangla";
 
 export const loginSchema = z.object({
   email: z.string().trim().min(1, "ইমেইল দিন।").email("সঠিক ইমেইল ঠিকানা দিন।"),
@@ -796,3 +796,136 @@ export const complaintStatusSchema = z.object({
   note: z.string().trim().max(1000, "নোট খুব লম্বা (সর্বোচ্চ ১,০০০ অক্ষর)।").optional().default(""),
 });
 export type ComplaintStatusInput = z.infer<typeof complaintStatusSchema>;
+
+// ─── Accounting (admin-only, Phase 1) ──────────────────────────────────────
+
+export const ACCOUNT_TYPES = ["INCOME", "EXPENSE"] as const;
+export const PAYMENT_MODES = ["CASH", "BANK", "BKASH"] as const;
+
+const accountNameField = z
+  .string()
+  .trim()
+  .min(2, "নাম কমপক্ষে ২ অক্ষর হতে হবে।")
+  .max(120, "নাম খুব লম্বা (সর্বোচ্চ ১২০ অক্ষর)।");
+
+const accountCodeField = z.string().trim().max(30, "কোড খুব লম্বা (সর্বোচ্চ ৩০ অক্ষর)।").optional().or(z.literal(""));
+
+const accountDescriptionField = z
+  .string()
+  .trim()
+  .max(500, "বিবরণ খুব লম্বা (সর্বোচ্চ ৫০০ অক্ষর)।")
+  .optional()
+  .or(z.literal(""));
+
+/** POST /api/admin/accounts/heads — create an income or expense head. */
+export const accountHeadCreateSchema = z.object({
+  type: z.enum(ACCOUNT_TYPES, { message: "খাতের ধরন নির্বাচন করুন।" }),
+  nameBn: accountNameField,
+  code: accountCodeField,
+  description: accountDescriptionField,
+  sortOrder: z.coerce.number().int().min(0).default(0),
+  isActive: z.boolean().default(true),
+});
+export type AccountHeadCreateInput = z.infer<typeof accountHeadCreateSchema>;
+
+/** PATCH /api/admin/accounts/heads/[id] — name/code/order/status only; type is immutable. */
+export const accountHeadPatchSchema = z
+  .object({
+    nameBn: accountNameField.optional(),
+    code: accountCodeField,
+    description: accountDescriptionField,
+    sortOrder: z.coerce.number().int().min(0).optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((d) => Object.keys(d).length > 0, { message: "সংরক্ষণের জন্য কিছু দেওয়া হয়নি।" });
+export type AccountHeadPatchInput = z.infer<typeof accountHeadPatchSchema>;
+
+/** POST /api/admin/accounts/heads/[id]/subheads — create a sub-head under a head. */
+export const accountSubHeadCreateSchema = z.object({
+  headId: z.coerce.number().int().positive("খাত নির্বাচন করুন।"),
+  nameBn: accountNameField,
+  code: accountCodeField,
+  description: accountDescriptionField,
+  sortOrder: z.coerce.number().int().min(0).default(0),
+  isActive: z.boolean().default(true),
+});
+export type AccountSubHeadCreateInput = z.infer<typeof accountSubHeadCreateSchema>;
+
+/** PATCH /api/admin/accounts/subheads/[id] — name/code/order/status only. */
+export const accountSubHeadPatchSchema = z
+  .object({
+    nameBn: accountNameField.optional(),
+    code: accountCodeField,
+    description: accountDescriptionField,
+    sortOrder: z.coerce.number().int().min(0).optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((d) => Object.keys(d).length > 0, { message: "সংরক্ষণের জন্য কিছু দেওয়া হয়নি।" });
+export type AccountSubHeadPatchInput = z.infer<typeof accountSubHeadPatchSchema>;
+
+const accountEntryDateField = z
+  .string()
+  .trim()
+  .refine((v) => isValidIsoDate(v), "তারিখ সঠিক নয় (YYYY-MM-DD)।")
+  .refine((v) => v <= todayIsoInDhaka(), "ভবিষ্যতের তারিখ দেওয়া যাবে না।");
+
+const accountAmountField = z.coerce
+  .number({ message: "পরিমাণ সঠিক নয়।" })
+  .positive("পরিমাণ শূন্যের চেয়ে বড় হতে হবে।")
+  .max(999999999.99, "পরিমাণ খুব বড়।");
+
+/** POST /api/admin/accounts/entries — type is derived from the head server-side. */
+export const accountEntryCreateSchema = z.object({
+  headId: z.coerce.number().int().positive("খাত নির্বাচন করুন।"),
+  subHeadId: z.coerce.number().int().positive("সাব-হেড সঠিক নয়।").nullable().optional(),
+  amount: accountAmountField,
+  entryDate: accountEntryDateField,
+  remarks: z.string().trim().max(500, "বিবরণ খুব লম্বা (সর্বোচ্চ ৫০০ অক্ষর)।").optional().or(z.literal("")),
+  paymentMode: z.enum(PAYMENT_MODES, { message: "মাধ্যম নির্বাচন করুন।" }),
+});
+export type AccountEntryCreateInput = z.infer<typeof accountEntryCreateSchema>;
+
+/** PATCH /api/admin/accounts/entries/[id] — partial update; voucher number is immutable. */
+export const accountEntryPatchSchema = z
+  .object({
+    headId: z.coerce.number().int().positive("খাত নির্বাচন করুন।").optional(),
+    subHeadId: z.coerce.number().int().positive("সাব-হেড সঠিক নয়।").nullable().optional(),
+    amount: accountAmountField.optional(),
+    entryDate: accountEntryDateField.optional(),
+    remarks: z.string().trim().max(500, "বিবরণ খুব লম্বা (সর্বোচ্চ ৫০০ অক্ষর)।").optional().or(z.literal("")),
+    paymentMode: z.enum(PAYMENT_MODES, { message: "মাধ্যম নির্বাচন করুন।" }).optional(),
+  })
+  .refine((d) => Object.keys(d).length > 0, { message: "সংরক্ষণের জন্য কিছু দেওয়া হয়নি।" });
+export type AccountEntryPatchInput = z.infer<typeof accountEntryPatchSchema>;
+
+/** GET /api/admin/accounts/entries — list filters. */
+export const accountEntriesQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(15),
+  headId: z.coerce.number().int().positive().optional(),
+  subHeadId: z.coerce.number().int().positive().optional(),
+  paymentMode: z.enum(PAYMENT_MODES, { message: "মাধ্যম সঠিক নয়।" }).optional(),
+  dateFrom: z.string().trim().refine((v) => !v || isValidIsoDate(v), "শুরুর তারিখ সঠিক নয়।").optional(),
+  dateTo: z.string().trim().refine((v) => !v || isValidIsoDate(v), "শেষ তারিখ সঠিক নয়।").optional(),
+  q: z.string().trim().max(120).optional(),
+});
+export type AccountEntriesQueryInput = z.infer<typeof accountEntriesQuerySchema>;
+
+/** GET /api/admin/accounts/report — period boundaries (YYYY-MM-DD). */
+export const accountReportQuerySchema = z.object({
+  from: z.string().trim().refine(isValidIsoDate, "শুরুর তারিখ সঠিক নয় (YYYY-MM-DD)।"),
+  to: z.string().trim().refine(isValidIsoDate, "শেষ তারিখ সঠিক নয় (YYYY-MM-DD)।"),
+});
+export type AccountReportQueryInput = z.infer<typeof accountReportQuerySchema>;
+
+/** PUT /api/admin/accounts/settings — per-mode opening balances + shared date. */
+export const accountSettingsSchema = z.object({
+  openingCash: z.coerce.number({ message: "নগদ প্রারম্ভিক ব্যালেন্স সঠিক নয়।" }).min(-999999999.99).max(999999999.99),
+  openingBank: z.coerce.number({ message: "ব্যাংক প্রারম্ভিক ব্যালেন্স সঠিক নয়।" }).min(-999999999.99).max(999999999.99),
+  openingBkash: z.coerce.number({ message: "বিকাশ প্রারম্ভিক ব্যালেন্স সঠিক নয়।" }).min(-999999999.99).max(999999999.99),
+  openingDate: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || isValidIsoDate(v), "হিসাব শুরুর তারিখ সঠিক নয় (YYYY-MM-DD)।"),
+});
+export type AccountSettingsInput = z.infer<typeof accountSettingsSchema>;
