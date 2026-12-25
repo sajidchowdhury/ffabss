@@ -55,3 +55,42 @@ export async function listAccountHeads(): Promise<AccountHeadRow[]> {
   });
   return rows.map(serializeAccountHead);
 }
+
+const subHeadWithCount = Prisma.validator<Prisma.AccountSubHeadDefaultArgs>()({
+  include: { _count: { select: { entries: true } } },
+});
+
+export type AccountSubHeadWithCount = Prisma.AccountSubHeadGetPayload<typeof subHeadWithCount>;
+
+export type AccountSubHeadRow = {
+  id: number;
+  headId: number;
+  nameBn: string;
+  code: string;
+  description: string;
+  sortOrder: number;
+  isActive: boolean;
+  entryCount: number;
+};
+
+export function serializeAccountSubHead(row: AccountSubHeadWithCount): AccountSubHeadRow {
+  return {
+    id: row.id,
+    headId: row.headId,
+    nameBn: row.nameBn,
+    code: row.code ?? "",
+    description: row.description ?? "",
+    sortOrder: row.sortOrder,
+    isActive: row.isActive,
+    entryCount: row._count.entries,
+  };
+}
+
+export async function listAccountSubHeads(headId: number): Promise<AccountSubHeadRow[]> {
+  const rows = await db.accountSubHead.findMany({
+    ...subHeadWithCount,
+    where: { headId },
+    orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+  });
+  return rows.map(serializeAccountSubHead);
+}
