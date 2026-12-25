@@ -94,7 +94,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     title: "হিসাবরক্ষণ",
     items: [
       { label: "হিসাবের সারসংক্ষেপ", href: "/admin/accounts", icon: Wallet, capability: "accounts", ready: true },
-      { label: "খাত ব্যবস্থাপনা", href: "/admin/accounts/heads", icon: ListTree, capability: "accounts", ready: false },
+      { label: "খাত ব্যবস্থাপনা", href: "/admin/accounts/heads", icon: ListTree, capability: "accounts", ready: true },
       { label: "আয়", href: "/admin/accounts/income", icon: ArrowDownLeft, capability: "accounts", ready: false },
       { label: "ব্যয়", href: "/admin/accounts/expense", icon: ArrowUpRight, capability: "accounts", ready: false },
       { label: "প্রতিবেদন", href: "/admin/accounts/report", icon: ScrollText, capability: "accounts", ready: false },

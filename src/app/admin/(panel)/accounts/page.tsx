@@ -22,11 +22,16 @@ export default function AccountsPage() {
         </span>
         <h2 className="text-lg font-semibold">মডিউল তৈরি চলছে</h2>
         <p className="max-w-md text-sm text-muted-foreground">
-          খাত ব্যবস্থাপনা, আয়/ব্যয় এন্ট্রি ও তারিখভিত্তিক প্রতিবেদন ধাপে ধাপে যুক্ত হবে।
+          খাত ব্যবস্থাপনা, আয়/ব্যয় এন্ট্রি ও তারিখভিত্তিক প্রতিবেদন ধাপে ধাপে যুক্ত হবে। খাত ব্যবস্থাপনা এখন চালু আছে।
         </p>
-        <Button asChild variant="outline" className="mt-2">
-          <Link href="/admin">ড্যাশবোর্ডে ফিরে যান</Link>
-        </Button>
+        <div className="mt-2 flex flex-wrap justify-center gap-2">
+          <Button asChild>
+            <Link href="/admin/accounts/heads">খাত ব্যবস্থাপনা</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/admin">ড্যাশবোর্ডে ফিরে যান</Link>
+          </Button>
+        </div>
       </div>
     </div>
   );
